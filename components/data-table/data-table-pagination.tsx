@@ -8,6 +8,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { useTableContext } from "./data-table-features";
 
@@ -30,20 +37,30 @@ export function DataTablePagination() {
       </p>
 
       <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-2 text-xs text-ink-muted">
-          Rows per page
-          <select
-            className="h-9 rounded-lg border border-border bg-background px-2 text-sm text-ink outline-none focus-visible:border-brand"
-            value={pageSize}
-            onChange={(event) => table.setPageSize(Number(event.target.value))}
+        <div className="flex items-center gap-2 text-xs text-ink-muted">
+          <span id="rows-per-page-label">Rows per page</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              if (value != null) table.setPageSize(Number(value));
+            }}
           >
-            {pageSizeOptions.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger
+              size="sm"
+              aria-labelledby="rows-per-page-label"
+              className="h-9 w-[4.5rem] rounded-lg"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" alignItemWithTrigger={false}>
+              {pageSizeOptions.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <p className="text-xs font-medium text-ink">
           Page {pageIndex + 1} of {pageCount}
