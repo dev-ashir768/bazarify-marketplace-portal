@@ -129,6 +129,7 @@ export function OrdersTable() {
       <DataTable
         columns={columns}
         data={adminOrders}
+        persistKey="admin-orders"
         getRowId={(row) => row.id}
         searchPlaceholder="Search orders, customers, vendors…"
         exportFilename="bazarify-orders"

@@ -8,3 +8,7 @@ export {
   useTableContext,
 } from "./data-table-features";
 export { exportRowsToCsv } from "./export-csv";
+export {
+  createDefaultDataTableUiState,
+  useDataTableStore,
+} from "./data-table-store";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type { ColumnDef, RowData } from "@tanstack/react-table";
 
 import {
@@ -19,12 +20,15 @@ import {
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
 import { getPinningClassName, getPinningStyle } from "./pinning-styles";
+import { usePersistedTableState } from "./use-persisted-table-state";
 
 type Features = typeof dataTableFeatures;
 
 type DataTableProps<TData extends RowData> = {
   columns: ColumnDef<Features, TData, any>[];
   data: TData[];
+  /** Unique key — enables Zustand + localStorage persistence for this table. */
+  persistKey?: string;
   getRowId?: (row: TData, index: number) => string;
   searchPlaceholder?: string;
   exportFilename?: string;
@@ -33,9 +37,24 @@ type DataTableProps<TData extends RowData> = {
   className?: string;
 };
 
+function getColumnIds<TData extends RowData>(
+  columns: ColumnDef<Features, TData, any>[],
+) {
+  return columns
+    .map((column) => {
+      if ("id" in column && typeof column.id === "string") return column.id;
+      if ("accessorKey" in column && typeof column.accessorKey === "string") {
+        return column.accessorKey;
+      }
+      return null;
+    })
+    .filter((id): id is string => Boolean(id));
+}
+
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  persistKey,
   getRowId,
   searchPlaceholder,
   exportFilename,
@@ -43,31 +62,38 @@ export function DataTable<TData extends RowData>({
   emptyMessage = "No results found.",
   className,
 }: DataTableProps<TData>) {
+  const columnOrder = useMemo(() => getColumnIds(columns), [columns]);
+  const persisted = usePersistedTableState(persistKey, columnOrder);
+
   const table = useAppTable({
     data,
     columns,
     getRowId,
     enableColumnResizing: true,
     columnResizeMode: "onChange",
-    initialState: {
-      pagination: {
-        pageIndex: 0,
-        pageSize: 10,
-      },
-      columnPinning: {
-        start: ["select"],
-        end: [],
-      },
-      columnOrder: columns
-        .map((column) => {
-          if ("id" in column && typeof column.id === "string") return column.id;
-          if ("accessorKey" in column && typeof column.accessorKey === "string") {
-            return column.accessorKey;
-          }
-          return null;
-        })
-        .filter((id): id is string => Boolean(id)),
-    },
+    initialState: persisted.defaults,
+    ...(persisted.enabled
+      ? {
+          state: {
+            columnPinning: persisted.state.columnPinning,
+            columnFilters: persisted.state.columnFilters,
+            columnVisibility: persisted.state.columnVisibility,
+            columnOrder: persisted.state.columnOrder,
+            columnSizing: persisted.state.columnSizing,
+            sorting: persisted.state.sorting,
+            pagination: persisted.state.pagination,
+            globalFilter: persisted.state.globalFilter,
+          },
+          onColumnPinningChange: persisted.handlers.onColumnPinningChange,
+          onColumnFiltersChange: persisted.handlers.onColumnFiltersChange,
+          onColumnVisibilityChange: persisted.handlers.onColumnVisibilityChange,
+          onColumnOrderChange: persisted.handlers.onColumnOrderChange,
+          onColumnSizingChange: persisted.handlers.onColumnSizingChange,
+          onSortingChange: persisted.handlers.onSortingChange,
+          onPaginationChange: persisted.handlers.onPaginationChange,
+          onGlobalFilterChange: persisted.handlers.onGlobalFilterChange,
+        }
+      : {}),
     defaultColumn: {
       enableSorting: true,
       enableColumnFilter: true,
