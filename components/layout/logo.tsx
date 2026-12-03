@@ -11,7 +11,11 @@ type LogoProps = {
   className?: string;
 };
 
-export function Logo({ variant = "default", href = routes.home, className }: LogoProps) {
+export function Logo({
+  variant = "default",
+  href = routes.auth.login,
+  className,
+}: LogoProps) {
   return (
     <Link href={href} aria-label={`${siteConfig.name} home`} className={cn("inline-flex", className)}>
       <Image

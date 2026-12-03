@@ -4,7 +4,9 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        // Avoid an immediate refetch of data the server just rendered.
         staleTime: 60 * 1000,
+        gcTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
         retry: 1,
       },
