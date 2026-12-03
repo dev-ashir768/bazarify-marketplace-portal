@@ -33,7 +33,7 @@ export function DataTablePagination() {
         <label className="flex items-center gap-2 text-xs text-ink-muted">
           Rows per page
           <select
-            className="h-9 rounded-md border border-border bg-background px-2 text-sm text-ink outline-none focus-visible:border-brand"
+            className="h-9 rounded-lg border border-border bg-background px-2 text-sm text-ink outline-none focus-visible:border-brand"
             value={pageSize}
             onChange={(event) => table.setPageSize(Number(event.target.value))}
           >
@@ -54,7 +54,7 @@ export function DataTablePagination() {
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-8 rounded-md"
+            className="size-8 rounded-lg"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
             aria-label="First page"
@@ -65,7 +65,7 @@ export function DataTablePagination() {
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-8 rounded-md"
+            className="size-8 rounded-lg"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             aria-label="Previous page"
@@ -76,7 +76,7 @@ export function DataTablePagination() {
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-8 rounded-md"
+            className="size-8 rounded-lg"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             aria-label="Next page"
@@ -87,7 +87,7 @@ export function DataTablePagination() {
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-8 rounded-md"
+            className="size-8 rounded-lg"
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
             aria-label="Last page"

@@ -84,7 +84,7 @@ export function DataTableColumnMenu({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="size-7 shrink-0 rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+            className="size-7 shrink-0 rounded-lg text-ink-muted hover:bg-surface hover:text-ink"
             aria-label={`${title} column menu`}
           />
         }
@@ -172,7 +172,7 @@ export function DataTableColumnMenu({
                   value={(column.getFilterValue() as string) ?? ""}
                   onChange={(event) => column.setFilterValue(event.target.value)}
                   placeholder={`Filter ${title.toLowerCase()}…`}
-                  className="h-8 rounded-md"
+                  className="h-8 rounded-lg"
                 />
               </div>
             ) : null}

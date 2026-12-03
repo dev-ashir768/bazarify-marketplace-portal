@@ -35,7 +35,7 @@ export function DataTableColumnHeader({
       <button
         type="button"
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1 text-left text-sm font-medium text-ink",
+          "flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1 py-1 text-left text-sm font-medium text-ink",
           canSort && "hover:bg-surface",
         )}
         onClick={canSort ? column.getToggleSortingHandler() : undefined}

@@ -85,7 +85,7 @@ export function DataTable<TData extends RowData>({
     <table.AppTable>
       <div
         className={cn(
-          "overflow-hidden rounded-md border border-border bg-background",
+          "overflow-hidden rounded-lg border border-border bg-background",
           className,
         )}
       >

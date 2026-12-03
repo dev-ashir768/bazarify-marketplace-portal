@@ -62,7 +62,7 @@ export function DataTableToolbar({
           value={globalFilter}
           onChange={(event) => table.setGlobalFilter(event.target.value)}
           placeholder={searchPlaceholder}
-          className="h-10 rounded-md border-border bg-background pl-9 pr-9"
+          className="h-10 rounded-lg border-border bg-background pl-9 pr-9"
         />
         {globalFilter ? (
           <button
@@ -90,7 +90,7 @@ export function DataTableToolbar({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-10 rounded-md"
+                className="h-10 rounded-lg"
               />
             }
           >
@@ -131,7 +131,7 @@ export function DataTableToolbar({
           type="button"
           variant="outline"
           size="sm"
-          className="h-10 rounded-md"
+          className="h-10 rounded-lg"
           onClick={handleExport}
         >
           <Download data-icon="inline-start" />
