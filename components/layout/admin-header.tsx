@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Search } from "lucide-react";
 
 import { UserMenu } from "@/components/layout/user-menu";
 import {
@@ -13,26 +12,26 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { routes } from "@/config/routes";
+import { portalHref, routes } from "@/config/routes";
+import { useSession } from "@/features/auth/hooks/use-session";
+import type { MenuNode } from "@/services/auth.service";
 
-const pageLabels: Record<string, string> = {
-  [routes.admin.home]: "Overview",
-  [routes.admin.live]: "Live Commerce",
-  [routes.admin.orders]: "Orders",
-  [routes.admin.vendors]: "Vendors",
-  [routes.admin.products]: "Products",
-  [routes.admin.customers]: "Customers",
-  [routes.admin.payouts]: "Payouts",
-  [routes.admin.analytics]: "Analytics",
-  [routes.admin.settings]: "Settings",
-  [routes.admin.help]: "Help Center",
-};
+function findTitle(nodes: MenuNode[], pathname: string): { group?: string; page?: string } {
+  for (const n of nodes) {
+    if (n.path && portalHref(n.path) === pathname) return { page: n.title };
+    for (const c of n.children ?? []) {
+      if (c.path && (pathname === portalHref(c.path) || pathname.startsWith(`${portalHref(c.path)}/`)))
+        return { group: n.title, page: c.title };
+    }
+  }
+  return {};
+}
 
 export function AdminHeader() {
   const pathname = usePathname();
-  const page = pageLabels[pathname] ?? "Overview";
+  const { data: me } = useSession();
+  const found = findTitle(me?.menus ?? [], pathname);
+  const { group, page } = pathname === routes.admin.profile ? { group: undefined, page: "Profile" } : found;
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-border/80 bg-background/90 px-6 backdrop-blur-md">
@@ -40,38 +39,18 @@ export function AdminHeader() {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink render={<Link href={routes.admin.home} />}>
-              Commerce
+              {group ?? "Bazarify"}
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{page}</BreadcrumbPage>
+            <BreadcrumbPage>{page ?? "Dashboard"}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="relative mx-auto w-full max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
-        <Input
-          placeholder="Search orders, vendors, products..."
-          className="h-10 rounded-md border-border bg-surface pl-9 pr-16 text-sm"
-        />
-        <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 items-center rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-ink-muted sm:inline-flex">
-          ⌘ K
-        </kbd>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative size-10 rounded-md text-ink-muted hover:text-ink"
-          aria-label="Notifications"
-        >
-          <Bell className="size-4" />
-          <span className="absolute top-2.5 right-2.5 size-1.5 rounded-full bg-sale" />
-        </Button>
-        <UserMenu />
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <UserMenu name={me?.full_name || me?.email || ""} email={me?.email ?? ""} />
       </div>
     </header>
   );

@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "Bazarify",
-  tagline: "Admin, vendor & customer portal",
+  tagline: "Admin portal",
   description:
-    "Bazarify portal for admins, vendors, and customers to manage marketplace operations, stores, and accounts.",
+    "Bazarify admin portal for managing marketplace operations: vendors, catalog, orders and access.",
   contact: {
     email: "bazarifyapp@gmail.com",
     phone: "+92 300 0000000",

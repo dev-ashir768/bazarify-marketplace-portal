@@ -1,5 +1,5 @@
-import { OverviewView } from "@/features/admin/dashboard/components/overview-view";
+import { Welcome } from "@/features/admin/dashboard/components/welcome";
 
 export default function AdminHomePage() {
-  return <OverviewView />;
+  return <Welcome />;
 }

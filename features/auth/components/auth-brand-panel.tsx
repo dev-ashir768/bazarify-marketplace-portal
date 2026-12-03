@@ -3,8 +3,8 @@ import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
 
 const highlights = [
-  "One portal for admin, vendors, and customers",
-  "Live commerce controls with clear ops visibility",
+  "Vendors, catalog, orders and access in one place",
+  "Each role sees only the tools it needs",
   "Built for Pakistan's multi-vendor marketplace",
 ] as const;
 
@@ -49,8 +49,8 @@ export function AuthBrandPanel() {
           Command your marketplace from one calm screen.
         </h1>
         <p className="max-w-md text-base leading-7 text-white/70">
-          Sign in to manage commerce, stores, and customer accounts with the same
-          brand system that powers Bazarify.
+          Sign in to run the marketplace: vendors and their stores, the catalog,
+          orders and your team&apos;s access.
         </p>
         <ul className="space-y-3 pt-2">
           {highlights.map((item) => (

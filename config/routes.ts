@@ -2,35 +2,20 @@
 export const routes = {
   auth: {
     login: "/login",
-    forgotPassword: "#",
+    forgotPassword: "/forgot-password",
+    resetPassword: "/reset-password",
   },
   admin: {
     home: "/admin",
-    live: "/admin/live",
-    orders: "/admin/orders",
-    vendors: "/admin/vendors",
-    products: "/admin/products",
-    customers: "/admin/customers",
-    payouts: "/admin/payouts",
-    analytics: "/admin/analytics",
-    settings: "/admin/settings",
-    help: "/admin/help",
-  },
-  customer: {
-    home: "/customer",
-    orders: "/customer/orders",
-    wishlist: "/customer/wishlist",
-    addresses: "/customer/addresses",
-    profile: "/customer/profile",
-    settings: "/customer/settings",
-  },
-  vendor: {
-    home: "/vendor",
-    products: "/vendor/products",
-    orders: "/vendor/orders",
-    live: "/vendor/live",
-    payouts: "/vendor/payouts",
-    analytics: "/vendor/analytics",
-    settings: "/vendor/settings",
+    profile: "/admin/profile",
   },
 } as const;
+
+/**
+ * Backend menu paths (e.g. "/catalog/products") live under /admin in the portal.
+ * "/dashboard" is the portal home.
+ */
+export function portalHref(menuPath: string): string {
+  if (menuPath === "/dashboard") return routes.admin.home;
+  return `${routes.admin.home}${menuPath}`;
+}

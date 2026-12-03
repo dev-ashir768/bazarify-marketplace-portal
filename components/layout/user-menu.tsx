@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut, Settings, UserRound } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,23 +17,26 @@ import {
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { routes } from "@/config/routes";
+import { logout } from "@/services/auth.service";
 
-type UserMenuProps = {
-  name?: string;
-  email?: string;
-  initials?: string;
-  settingsHref?: string;
-  profileHref?: string;
-};
+type UserMenuProps = { name: string; email: string };
 
-export function UserMenu({
-  name = "Admin User",
-  email = "admin@bazarify.com",
-  initials = "AD",
-  settingsHref = routes.admin.settings,
-  profileHref = routes.admin.settings,
-}: UserMenuProps) {
-  const router = useRouter();
+function initialsOf(name: string): string {
+  const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return (parts.slice(0, 2).map((p) => p[0]).join("") || "?").toUpperCase();
+}
+
+export function UserMenu({ name, email }: UserMenuProps) {
+  const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+  const initials = initialsOf(name || email);
+
+  async function signOut() {
+    setSigningOut(true);
+    await logout();
+    queryClient.clear();
+    window.location.assign(routes.auth.login);
+  }
 
   return (
     <Popover>
@@ -60,7 +64,7 @@ export function UserMenu({
         className="w-64 gap-0 rounded-md border border-border bg-background p-0 shadow-none ring-0"
       >
         <PopoverHeader className="gap-0.5 px-3 py-3">
-          <PopoverTitle className="text-sm font-semibold text-ink">{name}</PopoverTitle>
+          <PopoverTitle className="truncate text-sm font-semibold text-ink">{name}</PopoverTitle>
           <PopoverDescription className="text-xs text-ink-muted">
             {email}
           </PopoverDescription>
@@ -70,18 +74,11 @@ export function UserMenu({
 
         <div className="flex flex-col p-1.5">
           <Link
-            href={profileHref}
+            href={routes.admin.profile}
             className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-ink transition-colors hover:bg-surface"
           >
             <UserRound className="size-4 text-ink-muted" />
             Profile
-          </Link>
-          <Link
-            href={settingsHref}
-            className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-ink transition-colors hover:bg-surface"
-          >
-            <Settings className="size-4 text-ink-muted" />
-            Settings
           </Link>
         </div>
 
@@ -91,10 +88,11 @@ export function UserMenu({
           <button
             type="button"
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-sale transition-colors hover:bg-sale-soft"
-            onClick={() => router.push(routes.auth.login)}
+            onClick={signOut}
+            disabled={signingOut}
           >
             <LogOut className="size-4" />
-            Sign out
+            {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </PopoverContent>

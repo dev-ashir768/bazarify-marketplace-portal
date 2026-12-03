@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 
 import {
@@ -13,20 +15,51 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { routes } from "@/config/routes";
+import { toApiError } from "@/lib/api-error";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { login } from "@/services/auth.service";
+
+/** Only same-site portal paths are allowed as a post-login destination. */
+function safeNext(next: string | null): string {
+  return next && next.startsWith(routes.admin.home) && !next.startsWith("//") ? next : routes.admin.home;
+}
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setError(null);
     setIsSubmitting(true);
-
-    // Auth API will resolve the role and redirect automatically.
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    setIsSubmitting(false);
+    try {
+      const me = await login({
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? ""),
+        remember,
+      });
+      queryClient.setQueryData(queryKeys.auth.session(), me);
+      // Full navigation so the proxy sees the new session cookies.
+      window.location.assign(safeNext(searchParams.get("next")));
+    } catch (err) {
+      const e = toApiError(err);
+      setError(
+        e.status === 401
+          ? "Wrong email or password."
+          : e.status === 429
+            ? `Too many attempts. Try again in ${Math.ceil((e.retryAfter ?? 60) / 60)} min.`
+            : e.status === 422
+              ? "Enter a valid email and password."
+              : e.display,
+      );
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -92,6 +125,12 @@ export function LoginForm() {
           </Label>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-md border border-sale/30 bg-sale-soft px-3 py-2.5 text-sm text-sale">
+          {error}
+        </p>
+      )}
 
       <Button
         type="submit"
