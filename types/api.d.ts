@@ -681,7 +681,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Product */
+        get: operations["get_product_api_v1_admin_products__product_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2401,6 +2402,91 @@ export interface components {
             status: components["schemas"]["OrderStatus"];
             /** User Id */
             user_id: string | null;
+        };
+        /**
+         * AdminProductDetail
+         * @description Any status (hidden/inactive too), every offer (active or not) and the admin fields.
+         */
+        AdminProductDetail: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            brand?: components["schemas"]["BrandOut"] | null;
+            category?: components["schemas"]["CategoryOut"] | null;
+            /** Content Provider Id */
+            content_provider_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string | null;
+            /** Description */
+            description: string | null;
+            /** Dimensions Cm */
+            dimensions_cm: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            image?: components["schemas"]["ImageOut"] | null;
+            /** Image Url */
+            image_url?: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["ImageOut"][];
+            /** In Stock */
+            in_stock: boolean;
+            /** Locked Fields */
+            locked_fields: string[];
+            /** Max Price */
+            max_price: string | null;
+            /** Merged Into Id */
+            merged_into_id: string | null;
+            /** Min Price */
+            min_price: string | null;
+            /** Offer Count */
+            offer_count: number;
+            /**
+             * Offers
+             * @default []
+             */
+            offers: components["schemas"]["OfferOut"][];
+            /**
+             * Rating Avg
+             * @default 0
+             */
+            rating_avg: number;
+            /**
+             * Review Count
+             * @default 0
+             */
+            review_count: number;
+            /** Slug */
+            slug: string;
+            /** Specifications */
+            specifications: {
+                [key: string]: unknown;
+            };
+            status: components["schemas"]["ProductStatus"];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
+            /** Weight Grams */
+            weight_grams: number | null;
         };
         /** AdminProductItem */
         AdminProductItem: {
@@ -6618,6 +6704,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AdminProductItem_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_product_api_v1_admin_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetail"];
                 };
             };
             /** @description Validation error */

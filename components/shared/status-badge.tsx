@@ -36,6 +36,20 @@ const statusTone: Record<string, Tone> = {
   not_collected: "neutral",
   active: "success",
   inactive: "neutral",
+  hidden: "warning",
+  merged: "neutral",
+  closed: "neutral",
+  approved: "success",
+  low_resolution: "warning",
+  blurry: "warning",
+  invalid: "danger",
+  inaccessible: "danger",
+  processing_failed: "danger",
+  done: "success",
+  in_stock: "success",
+  out_of_stock: "neutral",
+  unknown: "neutral",
+  discontinued: "neutral",
 };
 
 export function StatusBadge({

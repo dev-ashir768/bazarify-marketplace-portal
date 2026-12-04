@@ -29,6 +29,18 @@ export const queryKeys = {
     job: (id: string) => ["providers", "job", id] as const,
     logs: (jobId: string, offset: number) => ["providers", "logs", jobId, offset] as const,
   },
+  catalog: {
+    all: ["catalog"] as const,
+    products: (filters: object) => ["catalog", "products", filters] as const,
+    product: (id: string) => ["catalog", "product", id] as const,
+    mappings: (filters: object) => ["catalog", "mappings", filters] as const,
+    offerHistory: (offerId: string) => ["catalog", "offer-history", offerId] as const,
+    brands: () => ["catalog", "brands"] as const,
+    categories: () => ["catalog", "categories"] as const,
+    matches: (filters: object) => ["catalog", "matches", filters] as const,
+    stores: (filters: object) => ["catalog", "stores", filters] as const,
+    images: (filters: object) => ["catalog", "images", filters] as const,
+  },
   sources: {
     all: ["sources"] as const,
     list: () => ["sources", "list"] as const,
