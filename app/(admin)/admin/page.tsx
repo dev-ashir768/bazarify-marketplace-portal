@@ -1,5 +1,5 @@
-import { Welcome } from "@/features/admin/dashboard/components/welcome";
+import { DashboardView } from "@/features/admin/dashboard/components/dashboard-view";
 
 export default function AdminHomePage() {
-  return <Welcome />;
+  return <DashboardView />;
 }

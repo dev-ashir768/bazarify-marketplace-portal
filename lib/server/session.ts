@@ -49,7 +49,7 @@ export function forwardHeaders(req: Request): Record<string, string> {
   return out;
 }
 
-export async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
+async function doRefresh(refreshToken: string): Promise<TokenPair | null> {
   const r = await fetch(`${API_URL}/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -58,6 +58,24 @@ export async function refreshTokens(refreshToken: string): Promise<TokenPair | n
   });
   if (!r.ok) return null;
   return (await r.json()) as TokenPair;
+}
+
+/**
+ * Refresh tokens are single-use (rotated). A page fires several API calls at once; when the
+ * access token has expired they would all refresh with the same refresh token, and the backend
+ * treats the 2nd use as theft. So one refresh per token runs, and its result is shared with
+ * every request that arrives with that token for a short while.
+ */
+const inflight = new Map<string, Promise<TokenPair | null>>();
+const SHARE_MS = 30_000;
+
+export function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
+  const existing = inflight.get(refreshToken);
+  if (existing) return existing;
+  const p = doRefresh(refreshToken).catch(() => null);
+  inflight.set(refreshToken, p);
+  setTimeout(() => inflight.delete(refreshToken), SHARE_MS);
+  return p;
 }
 
 /** Same JSON error shape the backend uses, for errors produced by the BFF itself. */

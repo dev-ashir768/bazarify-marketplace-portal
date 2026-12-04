@@ -44,10 +44,12 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const { data: me, isLoading } = useSession();
 
-  const isActive = (path: string) => {
-    const href = portalHref(path);
-    return href === routes.admin.home ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-  };
+  // Only the most specific matching item is active (/admin/providers vs /admin/providers/sources).
+  const matches = (href: string) =>
+    href === routes.admin.home ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const allPaths = (me?.menus ?? []).flatMap((n) => [n, ...(n.children ?? [])]).flatMap((n) => (n.path ? [portalHref(n.path)] : []));
+  const activeHref = allPaths.filter(matches).sort((a, b) => b.length - a.length)[0];
+  const isActive = (path: string) => portalHref(path) === activeHref;
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">

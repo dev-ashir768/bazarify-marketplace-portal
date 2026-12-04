@@ -16,15 +16,22 @@ import { portalHref, routes } from "@/config/routes";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { MenuNode } from "@/services/auth.service";
 
+/** Breadcrumb for the most specific menu item matching the URL (e.g. /providers/sync-jobs). */
 function findTitle(nodes: MenuNode[], pathname: string): { group?: string; page?: string } {
+  const matches = (path: string) => {
+    const href = portalHref(path);
+    return pathname === href || (href !== routes.admin.home && pathname.startsWith(`${href}/`));
+  };
+  let best: { group?: string; page?: string; len: number } = { len: -1 };
   for (const n of nodes) {
-    if (n.path && portalHref(n.path) === pathname) return { page: n.title };
-    for (const c of n.children ?? []) {
-      if (c.path && (pathname === portalHref(c.path) || pathname.startsWith(`${portalHref(c.path)}/`)))
-        return { group: n.title, page: c.title };
+    const items = n.path ? [{ node: n, group: undefined }] : (n.children ?? []).map((c) => ({ node: c, group: n.title }));
+    for (const { node, group } of items) {
+      if (node.path && matches(node.path) && node.path.length > best.len) {
+        best = { group, page: node.title, len: node.path.length };
+      }
     }
   }
-  return {};
+  return { group: best.group, page: best.page };
 }
 
 export function AdminHeader() {
