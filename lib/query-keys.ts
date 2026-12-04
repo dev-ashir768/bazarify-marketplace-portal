@@ -12,6 +12,12 @@ export const queryKeys = {
     overview: () => ["analytics", "overview"] as const,
     orders: (days: number) => ["analytics", "orders", days] as const,
     sync: (days: number) => ["analytics", "sync", days] as const,
+    products: (days: number) => ["analytics", "products", days] as const,
+    search: (days: number) => ["analytics", "search", days] as const,
+    engagement: (days: number) => ["analytics", "engagement", days] as const,
+    ranking: () => ["analytics", "ranking"] as const,
+    images: () => ["analytics", "images"] as const,
+    recs: (days: number) => ["analytics", "recs", days] as const,
   },
   orders: {
     all: ["orders"] as const,
@@ -40,6 +46,19 @@ export const queryKeys = {
     matches: (filters: object) => ["catalog", "matches", filters] as const,
     stores: (filters: object) => ["catalog", "stores", filters] as const,
     images: (filters: object) => ["catalog", "images", filters] as const,
+  },
+  reviews: {
+    all: ["reviews"] as const,
+    list: (filters: object) => ["reviews", "list", filters] as const,
+    logs: (id: string) => ["reviews", "logs", id] as const,
+    reports: (filters: object) => ["reviews", "reports", filters] as const,
+  },
+  ranking: {
+    all: ["ranking"] as const,
+    rules: () => ["ranking", "rules"] as const,
+    explain: (productId: string) => ["ranking", "explain", productId] as const,
+    ml: () => ["ranking", "ml"] as const,
+    recs: () => ["ranking", "recs"] as const,
   },
   sources: {
     all: ["sources"] as const,

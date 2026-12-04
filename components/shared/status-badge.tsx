@@ -50,6 +50,9 @@ const statusTone: Record<string, Tone> = {
   out_of_stock: "neutral",
   unknown: "neutral",
   discontinued: "neutral",
+  open: "warning",
+  upheld: "danger",
+  dismissed: "neutral",
 };
 
 export function StatusBadge({
