@@ -60,6 +60,22 @@ export const queryKeys = {
     ml: () => ["ranking", "ml"] as const,
     recs: () => ["ranking", "recs"] as const,
   },
+  access: {
+    all: ["access"] as const,
+    users: (filters: object) => ["access", "users", filters] as const,
+    roles: () => ["access", "roles"] as const,
+    permissions: () => ["access", "permissions"] as const,
+    menus: () => ["access", "menus"] as const,
+    audit: (filters: object) => ["access", "audit", filters] as const,
+  },
+  system: {
+    all: ["system"] as const,
+    imageSettings: () => ["system", "image-settings"] as const,
+    cache: () => ["system", "cache"] as const,
+    backups: () => ["system", "backups"] as const,
+    health: () => ["system", "health"] as const,
+    retention: () => ["system", "retention"] as const,
+  },
   sources: {
     all: ["sources"] as const,
     list: () => ["sources", "list"] as const,

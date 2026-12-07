@@ -1409,7 +1409,11 @@ export interface paths {
         /** List Users */
         get: operations["list_users_api_v1_admin_users_get"];
         put?: never;
-        post?: never;
+        /**
+         * Invite Staff
+         * @description Create a portal user with roles; they get an email to set their password (7 days).
+         */
+        post: operations["invite_staff_api_v1_admin_users_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1431,6 +1435,26 @@ export interface paths {
         head?: never;
         /** Update User */
         patch: operations["update_user_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Invite
+         * @description Send a fresh set-password link (e.g. the first one expired). Older links stop working.
+         */
+        post: operations["resend_invite_api_v1_admin_users__user_id__invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/vendor-orders/{vendor_order_id}/api-logs": {
@@ -2626,10 +2650,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Email
-             * Format: email
-             */
+            /** Email */
             email: string;
             /** Full Name */
             full_name: string | null;
@@ -4640,6 +4661,18 @@ export interface components {
             /** Token */
             token?: string | null;
         };
+        /** StaffInviteIn */
+        StaffInviteIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Roles */
+            roles: string[];
+        };
         /** StatusEventOut */
         StatusEventOut: {
             /**
@@ -4837,10 +4870,7 @@ export interface components {
         };
         /** UserOut */
         UserOut: {
-            /**
-             * Email
-             * Format: email
-             */
+            /** Email */
             email: string;
             /** Full Name */
             full_name: string | null;
@@ -8663,6 +8693,48 @@ export interface operations {
             };
         };
     };
+    invite_staff_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     update_user_api_v1_admin_users__user_id__patch: {
         parameters: {
             query?: never;
@@ -8685,6 +8757,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resend_invite_api_v1_admin_users__user_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation error */
