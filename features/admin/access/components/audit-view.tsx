@@ -67,7 +67,7 @@ export function AuditView() {
     resource_type: url.get("resource"),
     resource_id: url.get("id"),
     since: url.get("since"),
-    limit: LIMIT,
+    limit: url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
@@ -118,7 +118,7 @@ export function AuditView() {
           emptyMessage="No changes recorded."
           isLoading={isLoading}
           isFetching={isFetching}
-          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+          pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}
       {open && (

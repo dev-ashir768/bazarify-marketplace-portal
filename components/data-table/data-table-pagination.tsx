@@ -13,7 +13,30 @@ import { formatNumber } from "@/lib/format";
 
 import { useTableContext } from "./data-table-features";
 
-const pageSizeOptions = [10, 20, 30, 50, 100].map((n) => ({ value: String(n), label: String(n) }));
+/** Page sizes offered everywhere (admin list APIs accept up to 200). */
+export const PAGE_SIZES = [10, 20, 25, 50, 100, 200];
+
+function sizeOptions(current: number) {
+  const sizes = PAGE_SIZES.includes(current) ? PAGE_SIZES : [...PAGE_SIZES, current].sort((a, b) => a - b);
+  return sizes.map((n) => ({ value: String(n), label: String(n) }));
+}
+
+function RowsPerPage({ value, onChange }: { value: number; onChange: (size: number) => void }) {
+  return (
+    <FloatingSelect
+      label="Rows per page"
+      name="rows-per-page"
+      options={sizeOptions(value)}
+      value={String(value)}
+      onChange={(v) => v && onChange(Number(v))}
+      isClearable={false}
+      isSearchable={false}
+      menuPlacement="top"
+      portalMenu
+      className="w-36"
+    />
+  );
+}
 
 /** The API pages the data: the footer moves `offset` instead of paging loaded rows. */
 export type ServerPagination = {
@@ -21,6 +44,8 @@ export type ServerPagination = {
   limit: number;
   offset: number;
   onOffset: (offset: number) => void;
+  /** Shows the rows-per-page select; should go back to the first page. */
+  onLimit?: (limit: number) => void;
 };
 
 export function DataTablePagination({ server }: { server?: ServerPagination }) {
@@ -41,18 +66,7 @@ export function DataTablePagination({ server }: { server?: ServerPagination }) {
       </p>
 
       <div className="flex flex-wrap items-center gap-4">
-        <FloatingSelect
-          label="Rows per page"
-          name="rows-per-page"
-          options={pageSizeOptions}
-          value={String(pageSize)}
-          onChange={(value) => value && table.setPageSize(Number(value))}
-          isClearable={false}
-          isSearchable={false}
-          menuPlacement="top"
-          portalMenu
-          className="w-36"
-        />
+        <RowsPerPage value={pageSize} onChange={(size) => table.setPageSize(size)} />
 
         <p className="text-xs font-medium text-ink">
           Page {pageIndex + 1} of {pageCount}
@@ -109,7 +123,7 @@ export function DataTablePagination({ server }: { server?: ServerPagination }) {
   );
 }
 
-function ServerFooter({ total, limit, offset, onOffset }: ServerPagination) {
+function ServerFooter({ total, limit, offset, onOffset, onLimit }: ServerPagination) {
   const count = total ?? 0;
   const page = Math.floor(offset / limit) + 1;
   const pages = Math.max(1, Math.ceil(count / limit));
@@ -122,7 +136,8 @@ function ServerFooter({ total, limit, offset, onOffset }: ServerPagination) {
           ? `${formatNumber(offset + 1)}–${formatNumber(Math.min(offset + limit, count))} of ${formatNumber(count)}`
           : "0 rows"}
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        {onLimit && <RowsPerPage value={limit} onChange={onLimit} />}
         <p className="text-xs font-medium text-ink">
           Page {page} of {pages}
         </p>

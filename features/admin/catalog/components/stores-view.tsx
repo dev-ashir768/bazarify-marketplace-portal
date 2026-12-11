@@ -106,7 +106,7 @@ const columns: Column<AdminStore>[] = [
 export function StoresView() {
   const url = useUrlState();
   const [open, setOpen] = useState<AdminStore | null>(null);
-  const filters = { q: url.get("q"), status: url.get("status"), provider_id: url.get("vendor"), limit: LIMIT, offset: url.getNumber("offset", 0) };
+  const filters = { q: url.get("q"), status: url.get("status"), provider_id: url.get("vendor"), limit: url.getLimit(LIMIT), offset: url.getNumber("offset", 0) };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.catalog.stores(filters),
     queryFn: () => listStores(filters),
@@ -156,7 +156,7 @@ export function StoresView() {
           emptyMessage="No stores."
           isLoading={isLoading}
           isFetching={isFetching}
-          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+          pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}
       {open && <StoreSheet store={open} onClose={() => setOpen(null)} />}

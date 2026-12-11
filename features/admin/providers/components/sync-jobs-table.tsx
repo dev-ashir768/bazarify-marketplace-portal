@@ -21,6 +21,7 @@ export function SyncJobsTable({
   offset,
   limit = 20,
   onOffset,
+  onLimit,
   onOpen,
   providers,
 }: {
@@ -29,6 +30,7 @@ export function SyncJobsTable({
   offset: number;
   limit?: number;
   onOffset: (o: number) => void;
+  onLimit?: (limit: number) => void;
   onOpen: (jobId: string) => void;
   providers?: Provider[];
 }) {
@@ -60,7 +62,7 @@ export function SyncJobsTable({
       emptyMessage="No sync jobs yet."
       isLoading={isLoading}
       isFetching={isFetching}
-      pagination={{ total: data?.total, limit: limit, offset: offset, onOffset: onOffset }}
+      pagination={{ total: data?.total, limit, offset, onOffset, onLimit }}
     />
   );
 }

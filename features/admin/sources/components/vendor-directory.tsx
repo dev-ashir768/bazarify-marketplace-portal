@@ -59,7 +59,7 @@ function Directory({ source }: { source: Source }) {
     q: url.get("q"),
     has_products: hp === "all" ? undefined : hp === "yes",
     imported: url.get("imported") === undefined ? undefined : url.get("imported") === "yes",
-    limit: LIMIT,
+    limit: url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const vendors = useQuery({
@@ -151,7 +151,7 @@ function Directory({ source }: { source: Source }) {
           emptyMessage={source.last_refreshed_at ? "No vendors match." : "The vendor list hasn't been loaded yet. Click Refresh list."}
           isLoading={vendors.isLoading}
           isFetching={vendors.isFetching}
-          pagination={{ total: vendors.data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+          pagination={{ total: vendors.data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}
     </div>

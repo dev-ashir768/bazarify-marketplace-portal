@@ -146,7 +146,7 @@ export function UsersView() {
   const canRoles = useCan("roles:manage");
   const [inviting, setInviting] = useState(false);
   const [open, setOpen] = useState<AdminUser | null>(null);
-  const filters = { q: url.get("q"), role: url.get("role"), limit: LIMIT, offset: url.getNumber("offset", 0) };
+  const filters = { q: url.get("q"), role: url.get("role"), limit: url.getLimit(LIMIT), offset: url.getNumber("offset", 0) };
   const users = useQuery({ queryKey: queryKeys.access.users(filters), queryFn: () => listUsers(filters), placeholderData: keepPreviousData });
   const roles = useQuery({ queryKey: queryKeys.access.roles(), queryFn: listRoles });
   const columns: Column<AdminUser>[] = [
@@ -207,7 +207,7 @@ export function UsersView() {
           emptyMessage="No users match."
           isLoading={users.isLoading}
           isFetching={users.isFetching}
-          pagination={{ total: users.data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+          pagination={{ total: users.data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}
       {inviting && roles.data && <InviteDialog roles={roles.data} onClose={() => setInviting(false)} />}

@@ -36,5 +36,14 @@ export function useUrlState() {
     [params, pathname, router],
   );
 
-  return { get, getNumber, set };
+  /** Page size from `?limit=` (1–200), else `fallback`. */
+  const getLimit = useCallback(
+    (fallback: number) => {
+      const v = Math.trunc(Number(params.get("limit")));
+      return params.has("limit") && v >= 1 && v <= 200 ? v : fallback;
+    },
+    [params],
+  );
+
+  return { get, getNumber, getLimit, set };
 }

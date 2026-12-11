@@ -50,7 +50,7 @@ export function OrdersList() {
     q: url.get("q"),
     status: url.get("status"),
     provider_id: url.get("vendor"),
-    limit: LIMIT,
+    limit: url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
@@ -99,7 +99,7 @@ export function OrdersList() {
           emptyMessage={filters.q || filters.status || filters.provider_id ? "No orders match these filters." : "No orders yet."}
           isLoading={isLoading}
           isFetching={isFetching}
-          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+          pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}
     </div>

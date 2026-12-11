@@ -38,7 +38,9 @@ export function SyncJobsPage() {
         providerId={url.get("vendor")}
         status={url.get("status")}
         offset={url.getNumber("offset", 0)}
+        limit={url.getLimit(20)}
         onOffset={(offset) => url.set({ offset }, { resetOffset: false })}
+        onLimit={(limit) => url.set({ limit })}
         onOpen={(id) => url.set({ job: id }, { resetOffset: false })}
         providers={providers.data ?? []}
       />

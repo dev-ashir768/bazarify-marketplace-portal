@@ -104,6 +104,7 @@ export function ProviderDetail({ id }: { id: string }) {
   const canOrders = useCan("orders:read");
   const [job, setJob] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
+  const [limit, setLimit] = useState(20);
   const { data: p, isLoading, error, refetch } = useQuery({ queryKey: queryKeys.providers.detail(id), queryFn: () => getProvider(id) });
   const perf = useQuery({
     queryKey: queryKeys.orders.performance(30, id),
@@ -177,7 +178,17 @@ export function ProviderDetail({ id }: { id: string }) {
       <SettingsCard key={p.updated_at} p={p} />
       <div>
         <h2 className="mb-3 text-base font-semibold">Syncs</h2>
-        <SyncJobsTable providerId={id} offset={offset} onOffset={setOffset} onOpen={setJob} />
+        <SyncJobsTable
+          providerId={id}
+          offset={offset}
+          limit={limit}
+          onOffset={setOffset}
+          onLimit={(l) => {
+            setLimit(l);
+            setOffset(0);
+          }}
+          onOpen={setJob}
+        />
       </div>
       <SyncJobSheet jobId={job} onOpenChange={(o) => !o && setJob(null)} />
     </div>
