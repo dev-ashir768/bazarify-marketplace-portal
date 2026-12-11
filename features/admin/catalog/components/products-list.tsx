@@ -40,7 +40,7 @@ const columns: Column<AdminProduct>[] = [
         <div className="min-w-0">
           <p className="line-clamp-2 max-w-md font-medium">{p.title}</p>
           <p className="text-xs text-ink-muted">
-            {[p.brand?.name, p.category?.name ?? "Uncategorized"].filter(Boolean).join(" · ")}
+            {p.category?.name ?? "Uncategorized"}
             {p.locked_fields.includes("category_id") && " (set by hand)"}
           </p>
         </div>

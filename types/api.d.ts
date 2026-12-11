@@ -328,47 +328,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/brands/{brand_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Rename Brand
-         * @description Display name only; the slug (used in URLs and filters) stays stable.
-         */
-        patch: operations["rename_brand_api_v1_admin_brands__brand_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/admin/brands/{brand_id}/merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Merge Brand
-         * @description Providers spell brands differently ("Audionic" / "Audionic Pakistan"): move every product
-         *     to the target brand and delete the duplicate. Admin-locked brand choices are respected.
-         */
-        post: operations["merge_brand_api_v1_admin_brands__brand_id__merge_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -1865,23 +1824,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/brands": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Brands */
-        get: operations["list_brands_api_v1_brands_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -2635,7 +2577,6 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             };
-            brand?: components["schemas"]["BrandOut"] | null;
             category?: components["schemas"]["CategoryOut"] | null;
             /** Content Provider Id */
             content_provider_id: string | null;
@@ -2713,7 +2654,6 @@ export interface components {
         };
         /** AdminProductItem */
         AdminProductItem: {
-            brand?: components["schemas"]["BrandOut"] | null;
             category?: components["schemas"]["CategoryOut"] | null;
             /** Content Provider Id */
             content_provider_id: string | null;
@@ -2838,11 +2778,6 @@ export interface components {
             logo_url: string | null;
             /** Name */
             name: string;
-            /**
-             * Own Brand
-             * @default true
-             */
-            own_brand: boolean;
             /** Provider Id */
             provider_id?: string | null;
             /** Slug */
@@ -3074,35 +3009,6 @@ export interface components {
             /** File */
             file: string;
         };
-        /** BrandMergeIn */
-        BrandMergeIn: {
-            /**
-             * Into Brand Id
-             * Format: uuid
-             */
-            into_brand_id: string;
-        };
-        /** BrandOut */
-        BrandOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
-        };
-        /** BrandRef */
-        BrandRef: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
-        };
         /** BulkCategoryIn */
         BulkCategoryIn: {
             /** Category Id */
@@ -3287,11 +3193,6 @@ export interface components {
             attributes: {
                 [key: string]: components["schemas"]["FacetValue"][];
             };
-            /**
-             * Brands
-             * @default []
-             */
-            brands: components["schemas"]["FacetValue"][];
             /**
              * Categories
              * @default []
@@ -4164,8 +4065,6 @@ export interface components {
             attributes?: {
                 [key: string]: string;
             } | null;
-            /** Brand Id */
-            brand_id?: string | null;
             /** Category Id */
             category_id?: string | null;
             /** Description */
@@ -4189,7 +4088,6 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             };
-            brand?: components["schemas"]["BrandOut"] | null;
             category?: components["schemas"]["CategoryOut"] | null;
             /** Currency */
             currency: string | null;
@@ -4250,7 +4148,6 @@ export interface components {
         };
         /** ProductListItem */
         ProductListItem: {
-            brand?: components["schemas"]["BrandOut"] | null;
             category?: components["schemas"]["CategoryOut"] | null;
             /** Currency */
             currency: string | null;
@@ -4862,7 +4759,6 @@ export interface components {
         };
         /** SearchItem */
         SearchItem: {
-            brand?: components["schemas"]["BrandRef"] | null;
             category?: components["schemas"]["CategoryRef"] | null;
             /** Currency */
             currency?: string | null;
@@ -5047,8 +4943,6 @@ export interface components {
             logo_url?: string | null;
             /** Name */
             name?: string | null;
-            /** Own Brand */
-            own_brand?: boolean | null;
         };
         /** StorefrontBanners */
         StorefrontBanners: {
@@ -5066,8 +4960,6 @@ export interface components {
         };
         /** SuggestProduct */
         SuggestProduct: {
-            /** Brand */
-            brand?: string | null;
             /** Id */
             id: string;
             /** Image Url */
@@ -5079,12 +4971,12 @@ export interface components {
         };
         /** SuggestResponse */
         SuggestResponse: {
-            /** Brands */
-            brands: string[];
             /** Categories */
             categories: string[];
             /** Products */
             products: components["schemas"]["SuggestProduct"][];
+            /** Stores */
+            stores: string[];
         };
         /** SyncJobOut */
         SyncJobOut: {
@@ -6202,94 +6094,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminBannerOut"];
-                };
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Error (any 4xx/5xx) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    rename_brand_api_v1_admin_brands__brand_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                brand_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NameIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BrandOut"];
-                };
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Error (any 4xx/5xx) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    merge_brand_api_v1_admin_brands__brand_id__merge_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                brand_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BrandMergeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BrandOut"];
                 };
             };
             /** @description Validation error */
@@ -10046,35 +9850,6 @@ export interface operations {
             };
         };
     };
-    list_brands_api_v1_brands_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BrandOut"][];
-                };
-            };
-            /** @description Error (any 4xx/5xx) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     list_categories_api_v1_categories_get: {
         parameters: {
             query?: never;
@@ -10369,8 +10144,6 @@ export interface operations {
                 q?: string | null;
                 /** @description Category path, e.g. electronics/audio */
                 category?: string | null;
-                /** @description Brand slug */
-                brand?: string | null;
                 min_price?: number | string | null;
                 max_price?: number | string | null;
                 in_stock?: boolean | null;
@@ -10419,8 +10192,6 @@ export interface operations {
                 q?: string | null;
                 /** @description Category path; includes subcategories */
                 category?: string | null;
-                /** @description Brand slug; repeat for OR */
-                brand?: string[];
                 /** @description Store slug (store page) */
                 store?: string | null;
                 /** @description name:value; repeat for multiple */

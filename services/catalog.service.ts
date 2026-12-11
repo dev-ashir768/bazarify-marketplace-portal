@@ -8,7 +8,6 @@ export type ProductStatus = Schema<"ProductStatus">;
 export type Offer = Schema<"OfferOut">;
 export type OfferMapping = Schema<"OfferMappingOut">;
 export type OfferHistory = Schema<"OfferHistoryOut">;
-export type Brand = Schema<"BrandOut">;
 export type Category = Schema<"CategoryOut">;
 export type MatchCandidate = Schema<"MatchCandidateDetail">;
 export type MatchStatus = Schema<"MatchStatus">;
@@ -54,17 +53,8 @@ export async function getOfferHistory(offerId: string) {
 }
 
 // Taxonomy (lists are public; changes are admin)
-export async function listBrands() {
-  return (await apiClient.get<Brand[]>("/brands")).data;
-}
 export async function listCategories() {
   return (await apiClient.get<Category[]>("/categories")).data;
-}
-export async function renameBrand(id: string, name: string) {
-  return (await apiClient.patch<Brand>(`/admin/brands/${id}`, { name })).data;
-}
-export async function mergeBrand(id: string, intoBrandId: string) {
-  return (await apiClient.post<Brand>(`/admin/brands/${id}/merge`, { into_brand_id: intoBrandId })).data;
 }
 export async function renameCategory(id: string, name: string) {
   return (await apiClient.patch<Category>(`/admin/categories/${id}`, { name })).data;

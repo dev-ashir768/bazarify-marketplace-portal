@@ -33,7 +33,7 @@ function ProductSide({ label, p }: { label: string; p: Schema<"ProductListItem">
         <p className="text-[11px] font-semibold tracking-wide text-ink-muted uppercase">{label}</p>
         <p className="line-clamp-2 text-sm font-medium">{p.title}</p>
         <p className="text-xs text-ink-muted">
-          {[p.brand?.name, p.category?.name].filter(Boolean).join(" · ") || "—"} · from {formatPrice(p.min_price)} · {p.offer_count} offer
+          {p.category?.name ?? "—"} · from {formatPrice(p.min_price)} · {p.offer_count} offer
           {p.offer_count === 1 ? "" : "s"}
         </p>
       </div>

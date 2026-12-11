@@ -41,7 +41,6 @@ export const queryKeys = {
     product: (id: string) => ["catalog", "product", id] as const,
     mappings: (filters: object) => ["catalog", "mappings", filters] as const,
     offerHistory: (offerId: string) => ["catalog", "offer-history", offerId] as const,
-    brands: () => ["catalog", "brands"] as const,
     categories: () => ["catalog", "categories"] as const,
     matches: (filters: object) => ["catalog", "matches", filters] as const,
     stores: (filters: object) => ["catalog", "stores", filters] as const,

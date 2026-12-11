@@ -22,7 +22,6 @@ const RESOURCES = [
   "providers",
   "sources",
   "stores",
-  "brands",
   "categories",
   "images",
   "match-candidates",

@@ -12,7 +12,6 @@ import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -30,7 +29,6 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
   const qc = useQueryClient();
   const canManage = useCan("catalog:manage");
   const { options: categoryOpts } = useCategoryOptions();
-  const [ownBrand, setOwnBrand] = useState(store.own_brand);
   const save = useMutation({
     mutationFn: (body: Parameters<typeof updateStore>[1]) => updateStore(store.id, body),
     onSuccess: (s) => {
@@ -56,8 +54,7 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            const body: Record<string, string | boolean | null> = {};
-            if (ownBrand !== store.own_brand) body.own_brand = ownBrand;
+            const body: Record<string, string | null> = {};
             for (const k of ["name", "city", "description", "logo_url", "default_category_id"] as const) {
               const v = String(f.get(k) ?? "").trim();
               if (v !== (store[k] ?? "")) body[k] = v || null;
@@ -81,15 +78,6 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
                 set categories from Products instead.
               </p>
             </div>
-            <label htmlFor="s-own-brand" className="flex items-start gap-3 rounded-xl bg-surface/60 p-3">
-              <Switch id="s-own-brand" checked={ownBrand} onCheckedChange={setOwnBrand} className="mt-0.5" />
-              <span className="grid gap-0.5">
-                <span className="text-sm font-medium">Sells its own brand</span>
-                <span className="text-xs text-ink-muted">
-                  On: its products&apos; brand is “{store.name}”. Turn off for shops reselling other brands, then set brands per product.
-                </span>
-              </span>
-            </label>
             <OutlinedInput label="Name" id="s-name" name="name" defaultValue={store.name} required maxLength={200} />
             <OutlinedInput label="City" id="s-city" name="city" defaultValue={store.city ?? ""} maxLength={80} />
             <OutlinedInput label="Logo URL" id="s-logo" name="logo_url" type="url" defaultValue={store.logo_url ?? ""} />

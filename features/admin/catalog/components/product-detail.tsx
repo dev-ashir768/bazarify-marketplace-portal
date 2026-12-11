@@ -23,7 +23,6 @@ import { mediaSrc } from "@/lib/media";
 import { queryKeys } from "@/lib/query-keys";
 import {
   getProduct,
-  listBrands,
   listCategories,
   updateProduct,
   type AdminProductDetail,
@@ -37,7 +36,6 @@ import { OfferHistorySheet } from "./offer-history-sheet";
 const FIELD_LABEL: Record<string, string> = {
   title: "Title",
   description: "Description",
-  brand_id: "Brand",
   category_id: "Category",
   attributes: "Attributes",
   specifications: "Specifications",
@@ -62,7 +60,6 @@ function useSave(id: string) {
 function EditCard({ p }: { p: AdminProductDetail }) {
   const canManage = useCan("catalog:manage");
   const save = useSave(p.id);
-  const brands = useQuery({ queryKey: queryKeys.catalog.brands(), queryFn: listBrands, staleTime: 10 * 60_000 });
   const categories = useQuery({ queryKey: queryKeys.catalog.categories(), queryFn: listCategories, staleTime: 10 * 60_000 });
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -71,12 +68,10 @@ function EditCard({ p }: { p: AdminProductDetail }) {
     const body: ProductUpdate = {};
     const title = String(f.get("title")).trim();
     const description = String(f.get("description")).trim();
-    const brand = String(f.get("brand_id")) || null;
     const category = String(f.get("category_id")) || null;
     const weight = String(f.get("weight_grams")) === "" ? null : Number(f.get("weight_grams"));
     if (title !== p.title) body.title = title;
     if (description !== (p.description ?? "")) body.description = description || null;
-    if (brand !== (p.brand?.id ?? null)) body.brand_id = brand;
     if (category !== (p.category?.id ?? null)) body.category_id = category;
     if (weight !== p.weight_grams) body.weight_grams = weight;
     if (Object.keys(body).length === 0) return toast.add({ title: "Nothing changed", type: "info" });
@@ -114,15 +109,6 @@ function EditCard({ p }: { p: AdminProductDetail }) {
         <form key={p.updated_at} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <fieldset disabled={!canManage} className="contents">
             <OutlinedInput label="Title" id="title" name="title" defaultValue={p.title} required maxLength={300} className="sm:col-span-2" />
-            <FloatingSelect
-              label="Brand"
-              name="brand_id"
-              defaultValue={p.brand?.id ?? ""}
-              options={(brands.data ?? []).map((b) => ({ value: b.id, label: b.name }))}
-              placeholder="No brand"
-              isDisabled={!canManage}
-              className="self-end"
-            />
             <FloatingSelect
               label="Category"
               name="category_id"
