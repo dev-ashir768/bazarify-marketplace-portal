@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The portal is checked out next to the backend (marketplace-apis), the same layout as
+# locally: `pnpm gen:api` and the e2e web server both use ../marketplace-apis.
+defaults:
+  run:
+    working-directory: marketplace-portal
+
+jobs:
+  quality:
+    name: Lint, types, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: marketplace-portal
+      - uses: actions/checkout@v4
+        with:
+          repository: dev-ashir768/bazarify-marketplace-apis
+          path: marketplace-apis
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: marketplace-portal/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: marketplace-portal/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: API types match the backend's OpenAPI
+        run: |
+          pnpm gen:api
+          git diff --exit-code -- types/api.d.ts || {
+            echo "::error::types/api.d.ts is out of date with marketplace-apis/docs/openapi.json. Run pnpm gen:api and commit."
+            exit 1
+          }
+      - run: pnpm build
+
+  e2e:
+    name: End-to-end (Playwright against the real API)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bazarify
+          POSTGRES_PASSWORD: bazarify
+          POSTGRES_DB: bazarify
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bazarify" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+      opensearch:
+        image: opensearchproject/opensearch:2.17.1
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200/_cluster/health" --health-interval 10s
+          --health-timeout 5s --health-retries 20
+    env:
+      # Backend (throwaway CI values, same as the API repo's CI)
+      APP_ENV: test
+      DATABASE_URL: postgresql+asyncpg://bazarify:bazarify@localhost:5432/bazarify
+      REDIS_URL: redis://localhost:6379/0
+      OPENSEARCH_URL: http://localhost:9200
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789abcdef
+      CREDENTIALS_ENCRYPTION_KEY: rQ1n0kq3cX5S7m1o3Xb1C2l3a4b5c6d7e8f9g0h1i2k=
+      # Portal
+      API_URL: http://localhost:8000/api/v1
+      E2E_EMAIL: ci-admin@example.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: marketplace-portal
+      - uses: actions/checkout@v4
+        with:
+          repository: dev-ashir768/bazarify-marketplace-apis
+          path: marketplace-apis
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: marketplace-apis/uv.lock
+      - name: Backend database, admin user and demo data
+        working-directory: marketplace-apis
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+          printf '%s\n' "$password" | uv run python -m app.cli create-super-admin "$E2E_EMAIL" --password-stdin
+          PYTHONPATH=. uv run python scripts/seed_demo.py
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: marketplace-portal/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: marketplace-portal/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # playwright.config.ts starts the API (uvicorn) and a production build of the portal.
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: marketplace-portal/test-results
+          retention-days: 7
