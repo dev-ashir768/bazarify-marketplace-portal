@@ -18,6 +18,7 @@ import { useAppTable } from "./data-table-features";
 import { DataTablePagination, type ServerPagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
 import { getPinningClassName, getPinningStyle } from "./pinning-styles";
+import { createSelectColumn } from "./data-table-select-column";
 import { toColumnDefs, type AnyColumn, type Column } from "./simple-columns";
 import { usePersistedTableState } from "./use-persisted-table-state";
 
@@ -50,6 +51,8 @@ type DataTableProps<TData extends RowData> = {
   isFetching?: boolean;
   emptyMessage?: React.ReactNode;
   className?: string;
+  /** Checkbox column; selected row ids (from getRowId) are owned by the caller. */
+  selection?: { selected: string[]; onChange: (ids: string[]) => void };
 };
 
 const INTERACTIVE = "a,button,input,select,textarea,label,[role=checkbox],[role=switch],[data-no-row-click]";
@@ -86,13 +89,20 @@ export function DataTable<TData extends RowData>({
   isFetching = false,
   emptyMessage = "No results found.",
   className,
+  selection,
 }: DataTableProps<TData>) {
   const router = useRouter();
   const serverMode = Boolean(server);
-  const columns = useMemo<AnyColumn<TData>[]>(
-    () => columnDefs ?? toColumnDefs(simpleColumns ?? [], { serverMode, compact }),
-    [columnDefs, simpleColumns, serverMode, compact],
+  const selectable = Boolean(selection);
+  const columns = useMemo<AnyColumn<TData>[]>(() => {
+    const base = columnDefs ?? toColumnDefs(simpleColumns ?? [], { serverMode, compact });
+    return selectable ? [createSelectColumn() as unknown as AnyColumn<TData>, ...base] : base;
+  }, [columnDefs, simpleColumns, serverMode, compact, selectable]);
+  const rowSelection = useMemo(
+    () => Object.fromEntries((selection?.selected ?? []).map((id) => [id, true as const])),
+    [selection?.selected],
   );
+  const selState = selection ? { rowSelection } : {};
   const data = useMemo(() => dataProp ?? [], [dataProp]);
   const columnOrder = useMemo(() => getColumnIds(columns), [columns]);
   const persisted = usePersistedTableState(persistKey, columnOrder);
@@ -119,6 +129,7 @@ export function DataTable<TData extends RowData>({
     ...(persisted.enabled
       ? {
           state: {
+            ...selState,
             columnPinning: persisted.state.columnPinning,
             columnFilters: persisted.state.columnFilters,
             columnVisibility: persisted.state.columnVisibility,
@@ -138,8 +149,16 @@ export function DataTable<TData extends RowData>({
           onGlobalFilterChange: persisted.handlers.onGlobalFilterChange,
         }
       : paginationState
-        ? { state: { pagination: paginationState } }
-        : {}),
+        ? { state: { pagination: paginationState, ...selState } }
+        : selection
+          ? { state: selState }
+          : {}),
+    enableRowSelection: selectable,
+    onRowSelectionChange: (updater) => {
+      if (!selection) return;
+      const next = typeof updater === "function" ? updater(rowSelection) : updater;
+      selection.onChange(Object.keys(next));
+    },
     defaultColumn: {
       enableSorting: !serverMode,
       enableColumnFilter: !serverMode,

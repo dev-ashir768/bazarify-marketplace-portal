@@ -19,6 +19,7 @@ import { toApiError } from "@/lib/api-error";
 import { humanize } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { createRole, deleteRole, listPermissions, listRoles, updateRole, type Permission, type Role } from "@/services/access.service";
+import { IconButton } from "@/components/shared/icon-button";
 
 const SYSTEM = new Set(["super_admin", "customer"]);
 
@@ -148,12 +149,12 @@ export function RolesView() {
                 </div>
                 {canManage && !system && (
                   <span className="flex">
-                    <Button size="icon-sm" variant="ghost" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+                    <IconButton size="icon-sm" variant="ghost" label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
                       <Pencil className="size-4" />
-                    </Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Delete ${r.name}`} onClick={() => setDeleting(r)}>
+                    </IconButton>
+                    <IconButton size="icon-sm" variant="ghost" label={`Delete ${r.name}`} onClick={() => setDeleting(r)}>
                       <Trash2 className="size-4" />
-                    </Button>
+                    </IconButton>
                   </span>
                 )}
               </CardHeader>

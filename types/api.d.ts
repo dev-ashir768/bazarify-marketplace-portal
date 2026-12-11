@@ -2838,6 +2838,11 @@ export interface components {
             logo_url: string | null;
             /** Name */
             name: string;
+            /**
+             * Own Brand
+             * @default true
+             */
+            own_brand: boolean;
             /** Provider Id */
             provider_id?: string | null;
             /** Slug */
@@ -5042,6 +5047,8 @@ export interface components {
             logo_url?: string | null;
             /** Name */
             name?: string | null;
+            /** Own Brand */
+            own_brand?: boolean | null;
         };
         /** StorefrontBanners */
         StorefrontBanners: {

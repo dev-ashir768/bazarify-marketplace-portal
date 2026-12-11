@@ -22,6 +22,7 @@ import { toApiError } from "@/lib/api-error";
 import { formatDateTime, formatNumber, humanize } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { listImages, reorderImages, reprocessImage, updateImage, type AdminImage } from "@/services/catalog.service";
+import { IconButton } from "@/components/shared/icon-button";
 
 const LIMIT = 48;
 const QUALITY = ["approved", "low_resolution", "blurry", "invalid", "inaccessible", "processing_failed", "processing"];
@@ -191,12 +192,12 @@ export function ImagesView() {
               </span>
               {productId && canManage && (
                 <span className="flex">
-                  <Button size="icon-xs" variant="ghost" aria-label="Move earlier" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
+                  <IconButton size="icon-xs" variant="ghost" label="Move earlier" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
                     <ArrowUp className="size-3" />
-                  </Button>
-                  <Button size="icon-xs" variant="ghost" aria-label="Move later" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
+                  </IconButton>
+                  <IconButton size="icon-xs" variant="ghost" label="Move later" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
                     <ArrowDown className="size-3" />
-                  </Button>
+                  </IconButton>
                 </span>
               )}
             </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { OutlinedInput, OutlinedTextarea } from "@/components/shared/outlined-field";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,6 +12,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -20,11 +22,15 @@ import { queryKeys } from "@/lib/query-keys";
 import { listStores, updateStore, type AdminStore } from "@/services/catalog.service";
 import { listProviders } from "@/services/providers.service";
 
+import { useCategoryOptions } from "../hooks/use-category-options";
+
 const LIMIT = 50;
 
 function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void }) {
   const qc = useQueryClient();
   const canManage = useCan("catalog:manage");
+  const { options: categoryOpts } = useCategoryOptions();
+  const [ownBrand, setOwnBrand] = useState(store.own_brand);
   const save = useMutation({
     mutationFn: (body: Parameters<typeof updateStore>[1]) => updateStore(store.id, body),
     onSuccess: (s) => {
@@ -50,8 +56,9 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            const body: Record<string, string | null> = {};
-            for (const k of ["name", "city", "description", "logo_url"] as const) {
+            const body: Record<string, string | boolean | null> = {};
+            if (ownBrand !== store.own_brand) body.own_brand = ownBrand;
+            for (const k of ["name", "city", "description", "logo_url", "default_category_id"] as const) {
               const v = String(f.get(k) ?? "").trim();
               if (v !== (store[k] ?? "")) body[k] = v || null;
             }
@@ -60,6 +67,29 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
           }}
         >
           <fieldset disabled={!canManage} className="contents">
+            <div className="grid gap-1.5">
+              <FloatingSelect
+                label="Default category"
+                name="default_category_id"
+                defaultValue={store.default_category_id ?? ""}
+                options={categoryOpts}
+                isClearable
+                portalMenu
+              />
+              <p className="text-xs text-ink-muted">
+                Its products without a category set by hand go here, now and on every sync. Leave empty for mixed stores and
+                set categories from Products instead.
+              </p>
+            </div>
+            <label htmlFor="s-own-brand" className="flex items-start gap-3 rounded-xl bg-surface/60 p-3">
+              <Switch id="s-own-brand" checked={ownBrand} onCheckedChange={setOwnBrand} className="mt-0.5" />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium">Sells its own brand</span>
+                <span className="text-xs text-ink-muted">
+                  On: its products&apos; brand is “{store.name}”. Turn off for shops reselling other brands, then set brands per product.
+                </span>
+              </span>
+            </label>
             <OutlinedInput label="Name" id="s-name" name="name" defaultValue={store.name} required maxLength={200} />
             <OutlinedInput label="City" id="s-city" name="city" defaultValue={store.city ?? ""} maxLength={80} />
             <OutlinedInput label="Logo URL" id="s-logo" name="logo_url" type="url" defaultValue={store.logo_url ?? ""} />
@@ -79,7 +109,8 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
   );
 }
 
-const columns: Column<AdminStore>[] = [
+function columnsFor(categoryLabel: (id: string | null | undefined) => string): Column<AdminStore>[] {
+  return [
   {
     key: "name",
     header: "Store",
@@ -100,8 +131,10 @@ const columns: Column<AdminStore>[] = [
     header: "Vendor lists it",
     cell: (s) => <StatusBadge tone={s.listed_by_provider ? "success" : "neutral"} label={s.listed_by_provider ? "Yes" : "No"} />,
   },
+  { key: "category", header: "Default category", cell: (s) => categoryLabel(s.default_category_id) },
   { key: "edited", header: "Edited", cell: (s) => (s.locked_fields.length ? s.locked_fields.join(", ") : "—") },
-];
+  ];
+}
 
 export function StoresView() {
   const url = useUrlState();
@@ -113,6 +146,11 @@ export function StoresView() {
     placeholderData: keepPreviousData,
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
+  const { options: categoryOpts } = useCategoryOptions();
+  const columns = useMemo(() => {
+    const byId = new Map(categoryOpts.map((o) => [o.value, o.label]));
+    return columnsFor((id) => (id ? (byId.get(id) ?? "…") : "—"));
+  }, [categoryOpts]);
   const filterControls = (
     <>
       <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Store name" />
@@ -139,7 +177,10 @@ export function StoresView() {
 
   return (
     <div>
-      <PageHeader title="Stores" description="Sellers' storefronts inside vendors (shown as “sold by”). Hiding a store takes its products off the site." />
+      <PageHeader
+        title="Stores"
+        description="Sellers' storefronts inside vendors (shown as “sold by”). Give a single-category store a default category; hiding a store takes its products off the site."
+      />
       {error ? (
         <>
           <FilterBar>{filterControls}</FilterBar>

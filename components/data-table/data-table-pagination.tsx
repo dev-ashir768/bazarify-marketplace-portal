@@ -8,10 +8,10 @@ import {
 } from "lucide-react";
 
 import { FloatingSelect } from "@/components/shared/floating-select";
-import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
 
 import { useTableContext } from "./data-table-features";
+import { IconButton } from "@/components/shared/icon-button";
 
 /** Page sizes offered everywhere (admin list APIs accept up to 200). */
 export const PAGE_SIZES = [10, 20, 25, 50, 100, 200];
@@ -73,50 +73,50 @@ export function DataTablePagination({ server }: { server?: ServerPagination }) {
         </p>
 
         <div className="flex items-center gap-1">
-          <Button
+          <IconButton
             type="button"
             variant="outline"
             size="icon-sm"
             className="size-8 rounded-lg"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
-            aria-label="First page"
+            label="First page"
           >
             <ChevronsLeft className="size-4" />
-          </Button>
-          <Button
+          </IconButton>
+          <IconButton
             type="button"
             variant="outline"
             size="icon-sm"
             className="size-8 rounded-lg"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
-            aria-label="Previous page"
+            label="Previous page"
           >
             <ChevronLeft className="size-4" />
-          </Button>
-          <Button
+          </IconButton>
+          <IconButton
             type="button"
             variant="outline"
             size="icon-sm"
             className="size-8 rounded-lg"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
-            aria-label="Next page"
+            label="Next page"
           >
             <ChevronRight className="size-4" />
-          </Button>
-          <Button
+          </IconButton>
+          <IconButton
             type="button"
             variant="outline"
             size="icon-sm"
             className="size-8 rounded-lg"
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
-            aria-label="Last page"
+            label="Last page"
           >
             <ChevronsRight className="size-4" />
-          </Button>
+          </IconButton>
         </div>
       </div>
     </div>
@@ -142,18 +142,18 @@ function ServerFooter({ total, limit, offset, onOffset, onLimit }: ServerPaginat
           Page {page} of {pages}
         </p>
         <div className="flex items-center gap-1">
-          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(1)} disabled={page <= 1} aria-label="First page">
+          <IconButton type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(1)} disabled={page <= 1} label="First page">
             <ChevronsLeft className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">
+          </IconButton>
+          <IconButton type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page - 1)} disabled={page <= 1} label="Previous page">
             <ChevronLeft className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page">
+          </IconButton>
+          <IconButton type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page + 1)} disabled={page >= pages} label="Next page">
             <ChevronRight className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(pages)} disabled={page >= pages} aria-label="Last page">
+          </IconButton>
+          <IconButton type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(pages)} disabled={page >= pages} label="Last page">
             <ChevronsRight className="size-4" />
-          </Button>
+          </IconButton>
         </div>
       </div>
     </div>

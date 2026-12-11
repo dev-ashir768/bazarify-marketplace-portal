@@ -19,6 +19,7 @@ import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
 import { createMenu, deleteMenu, listMenus, listPermissions, reorderMenus, updateMenu, type Menu } from "@/services/access.service";
+import { IconButton } from "@/components/shared/icon-button";
 
 
 function flatten(nodes: Menu[], depth = 0): { node: Menu; depth: number }[] {
@@ -160,23 +161,23 @@ export function MenusView() {
               {canManage && (
                 <span className="flex shrink-0 items-center gap-0.5">
                   <Switch checked={n.is_active} onCheckedChange={() => toggle.mutate(n)} aria-label={`Show ${n.title}`} />
-                  <Button size="icon-sm" variant="ghost" aria-label="Move up" disabled={i === 0 || move.isPending} onClick={() => move.mutate({ siblings: nodes, i, dir: -1, parentId })}>
+                  <IconButton size="icon-sm" variant="ghost" label="Move up" disabled={i === 0 || move.isPending} onClick={() => move.mutate({ siblings: nodes, i, dir: -1, parentId })}>
                     <ArrowUp className="size-3.5" />
-                  </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label="Move down" disabled={i === nodes.length - 1 || move.isPending} onClick={() => move.mutate({ siblings: nodes, i, dir: 1, parentId })}>
+                  </IconButton>
+                  <IconButton size="icon-sm" variant="ghost" label="Move down" disabled={i === nodes.length - 1 || move.isPending} onClick={() => move.mutate({ siblings: nodes, i, dir: 1, parentId })}>
                     <ArrowDown className="size-3.5" />
-                  </Button>
+                  </IconButton>
                   {!n.path && (
-                    <Button size="icon-sm" variant="ghost" aria-label={`Add inside ${n.title}`} onClick={() => setEditing({ menu: null, parentId: n.id })}>
+                    <IconButton size="icon-sm" variant="ghost" label={`Add inside ${n.title}`} onClick={() => setEditing({ menu: null, parentId: n.id })}>
                       <Plus className="size-3.5" />
-                    </Button>
+                    </IconButton>
                   )}
-                  <Button size="icon-sm" variant="ghost" aria-label={`Edit ${n.title}`} onClick={() => setEditing({ menu: n, parentId })}>
+                  <IconButton size="icon-sm" variant="ghost" label={`Edit ${n.title}`} onClick={() => setEditing({ menu: n, parentId })}>
                     <Pencil className="size-3.5" />
-                  </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label={`Delete ${n.title}`} onClick={() => setDeleting(n)}>
+                  </IconButton>
+                  <IconButton size="icon-sm" variant="ghost" label={`Delete ${n.title}`} onClick={() => setDeleting(n)}>
                     <Trash2 className="size-3.5" />
-                  </Button>
+                  </IconButton>
                 </span>
               )}
             </div>

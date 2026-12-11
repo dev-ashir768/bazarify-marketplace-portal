@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   autoSizeAllColumns,
@@ -78,19 +79,26 @@ export function DataTableColumnMenu({
         if (!next) setShowFilter(false);
       }}
     >
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 shrink-0 rounded-lg text-ink-muted hover:bg-surface hover:text-ink"
-            aria-label={`${title} column menu`}
-          />
-        }
-      >
-        <MoreVertical className="size-4" />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-7 shrink-0 rounded-lg text-ink-muted hover:bg-surface hover:text-ink"
+                  aria-label={`${title} column menu`}
+                />
+              }
+            />
+          }
+        >
+          <MoreVertical className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>Sort, filter, pin or hide</TooltipContent>
+      </Tooltip>
 
       <DropdownMenuContent
         align="end"

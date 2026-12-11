@@ -44,6 +44,7 @@ import {
   type AdminBanner,
   type BannerPlacement,
 } from "@/services/content.service";
+import { IconButton } from "@/components/shared/icon-button";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_MB = 10;
@@ -316,18 +317,18 @@ function BannerCard({
               aria-label={banner.is_active ? "Turn off" : "Turn on"}
             />
             <span className="mr-auto pl-1 text-xs text-ink-muted">{banner.is_active ? "On" : "Off"}</span>
-            <Button size="icon" variant="ghost" aria-label="Move earlier" disabled={first} onClick={() => onMove(-1)}>
+            <IconButton size="icon" variant="ghost" label="Move earlier" disabled={first} onClick={() => onMove(-1)}>
               <ArrowUp />
-            </Button>
-            <Button size="icon" variant="ghost" aria-label="Move later" disabled={last} onClick={() => onMove(1)}>
+            </IconButton>
+            <IconButton size="icon" variant="ghost" label="Move later" disabled={last} onClick={() => onMove(1)}>
               <ArrowDown />
-            </Button>
-            <Button size="icon" variant="ghost" aria-label="Edit" onClick={onEdit}>
+            </IconButton>
+            <IconButton size="icon" variant="ghost" label="Edit" onClick={onEdit}>
               <Pencil />
-            </Button>
-            <Button size="icon" variant="ghost" aria-label="Delete" onClick={onDelete}>
+            </IconButton>
+            <IconButton size="icon" variant="ghost" label="Delete" onClick={onDelete}>
               <Trash2 />
-            </Button>
+            </IconButton>
           </div>
         )}
       </div>

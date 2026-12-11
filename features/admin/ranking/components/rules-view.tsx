@@ -21,6 +21,7 @@ import { listCategories, listProducts } from "@/services/catalog.service";
 import { explainRanking, FACTORS, listRules, recomputeRankings, type RankingRule } from "@/services/ranking.service";
 
 import { RuleDialog } from "./rule-dialog";
+import { IconButton } from "@/components/shared/icon-button";
 
 /** Built-in default weights (backend ranking/factors.py), used when no default rule exists yet. */
 const BUILT_IN: Record<string, number> = {
@@ -183,9 +184,9 @@ export function RulesView() {
                 </CardDescription>
               </div>
               {canManage && (
-                <Button size="icon-sm" variant="ghost" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+                <IconButton size="icon-sm" variant="ghost" label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
                   <Pencil className="size-4" />
-                </Button>
+                </IconButton>
               )}
             </CardHeader>
             <CardContent>

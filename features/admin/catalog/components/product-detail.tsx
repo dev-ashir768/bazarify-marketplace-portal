@@ -31,6 +31,7 @@ import {
   type ProductUpdate,
 } from "@/services/catalog.service";
 
+import { categoryOptions } from "../hooks/use-category-options";
 import { OfferHistorySheet } from "./offer-history-sheet";
 
 const FIELD_LABEL: Record<string, string> = {
@@ -43,15 +44,6 @@ const FIELD_LABEL: Record<string, string> = {
   weight_grams: "Weight",
 };
 
-/** "Fashion › Watches" (names, not slugs), sorted like a tree. */
-function categoryOptions(items: { id: string; name: string; parent_id: string | null }[]) {
-  const byId = new Map(items.map((c) => [c.id, c]));
-  const label = (id: string): string => {
-    const c = byId.get(id)!;
-    return c.parent_id && byId.has(c.parent_id) ? `${label(c.parent_id)} › ${c.name}` : c.name;
-  };
-  return items.map((c) => ({ id: c.id, label: label(c.id) })).sort((a, b) => a.label.localeCompare(b.label));
-}
 
 
 function useSave(id: string) {
@@ -135,7 +127,7 @@ function EditCard({ p }: { p: AdminProductDetail }) {
               label="Category"
               name="category_id"
               defaultValue={p.category?.id ?? ""}
-              options={categoryOptions(categories.data ?? []).map((c) => ({ value: c.id, label: c.label }))}
+              options={categoryOptions(categories.data ?? [])}
               placeholder="No category"
               isDisabled={!canManage}
               className="self-end"

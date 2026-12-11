@@ -2,8 +2,8 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
+import { IconButton } from "@/components/shared/icon-button";
 
 export function Pager({
   total,
@@ -28,12 +28,12 @@ export function Pager({
         <span>
           Page {page} of {pages}
         </span>
-        <Button size="icon-sm" variant="outline" aria-label="Previous page" disabled={page <= 1} onClick={() => onOffset(Math.max(0, offset - limit))}>
+        <IconButton size="icon-sm" variant="outline" label="Previous page" disabled={page <= 1} onClick={() => onOffset(Math.max(0, offset - limit))}>
           <ChevronLeft className="size-4" />
-        </Button>
-        <Button size="icon-sm" variant="outline" aria-label="Next page" disabled={page >= pages} onClick={() => onOffset(offset + limit)}>
+        </IconButton>
+        <IconButton size="icon-sm" variant="outline" label="Next page" disabled={page >= pages} onClick={() => onOffset(offset + limit)}>
           <ChevronRight className="size-4" />
-        </Button>
+        </IconButton>
       </div>
     </div>
   );

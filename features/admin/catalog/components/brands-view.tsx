@@ -20,6 +20,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { listBrands, mergeBrand, renameBrand, type Brand } from "@/services/catalog.service";
 
 import { RenameDialog } from "./rename-dialog";
+import { IconButton } from "@/components/shared/icon-button";
 
 function MergeDialog({ brand, brands, onClose }: { brand: Brand; brands: Brand[]; onClose: () => void }) {
   const qc = useQueryClient();
@@ -102,12 +103,12 @@ export function BrandsView() {
           </Button>
           {canManage && (
             <>
-              <Button size="icon-sm" variant="ghost" aria-label={`Rename ${b.name}`} onClick={() => setEditing(b)}>
+              <IconButton size="icon-sm" variant="ghost" label={`Rename ${b.name}`} onClick={() => setEditing(b)}>
                 <Pencil className="size-3.5" />
-              </Button>
-              <Button size="icon-sm" variant="ghost" aria-label={`Merge ${b.name}`} onClick={() => setMerging(b)}>
+              </IconButton>
+              <IconButton size="icon-sm" variant="ghost" label={`Merge ${b.name}`} onClick={() => setMerging(b)}>
                 <GitMerge className="size-3.5" />
-              </Button>
+              </IconButton>
             </>
           )}
         </span>
