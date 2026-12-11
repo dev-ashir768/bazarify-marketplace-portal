@@ -221,7 +221,6 @@ export function DashboardView() {
         title={name ? `Welcome, ${name}` : "Dashboard"}
         description="Live marketplace numbers"
         actions={<Segmented label="Period" value={days} options={DAYS} onChange={setDays} />}
-        className="mb-0"
       />
       {overview.error && <QueryError error={overview.error} onRetry={() => overview.refetch()} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

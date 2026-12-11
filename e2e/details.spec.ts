@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// These open the first row of each list; they need data (`make seed` in marketplace-apis).
+// These open the first row of each list; they need data (`make seed-demo` in marketplace-apis).
 
 async function openFirstRow(page: Page, list: string, detail: RegExp) {
   await page.goto(list);
   const row = page.locator("tbody tr.cursor-pointer").first();
   await row.waitFor({ timeout: 15_000 }).catch(() => {});
-  test.skip((await row.count()) === 0, "no rows: run make seed");
+  test.skip((await row.count()) === 0, "no rows: run make seed-demo");
   await row.click();
   await expect(page).toHaveURL(detail);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
