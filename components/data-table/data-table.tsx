@@ -23,9 +23,12 @@ import { getPinningClassName, getPinningStyle } from "./pinning-styles";
 import { usePersistedTableState } from "./use-persisted-table-state";
 
 type Features = typeof dataTableFeatures;
+// Columns hold mixed value types; TanStack needs `any` here (`unknown` breaks assignability).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyColumn<TData extends RowData> = ColumnDef<Features, TData, any>;
 
 type DataTableProps<TData extends RowData> = {
-  columns: ColumnDef<Features, TData, any>[];
+  columns: AnyColumn<TData>[];
   data: TData[];
   /** Unique key — enables Zustand + localStorage persistence for this table. */
   persistKey?: string;
@@ -38,7 +41,7 @@ type DataTableProps<TData extends RowData> = {
 };
 
 function getColumnIds<TData extends RowData>(
-  columns: ColumnDef<Features, TData, any>[],
+  columns: AnyColumn<TData>[],
 ) {
   return columns
     .map((column) => {
