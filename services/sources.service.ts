@@ -12,12 +12,6 @@ const base = "/admin/sources";
 export async function listSources() {
   return (await apiClient.get<Source[]>(base)).data;
 }
-export async function createSource(body: Schema<"SourceIn">) {
-  return (await apiClient.post<Source>(base, body)).data;
-}
-export async function updateSource(id: string, body: Schema<"SourceUpdate">) {
-  return (await apiClient.patch<Source>(`${base}/${id}`, body)).data;
-}
 export async function refreshSource(id: string) {
   return (await apiClient.post<{ task_id: string }>(`${base}/${id}/refresh`)).data;
 }

@@ -1207,8 +1207,7 @@ export interface paths {
         /** List Sources */
         get: operations["list_sources_api_v1_admin_sources_get"];
         put?: never;
-        /** Create Source */
-        post: operations["create_source_api_v1_admin_sources_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4855,25 +4854,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** SourceIn */
-        SourceIn: {
-            /**
-             * Adapter Key
-             * @default orio
-             */
-            adapter_key: string;
-            /**
-             * Api Base Url
-             * @default https://oms.getorio.com/api/marketplace
-             */
-            api_base_url: string;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /** Token */
-            token: string;
-        };
         /** SourceOut */
         SourceOut: {
             /** Adapter Key */
@@ -4904,8 +4884,6 @@ export interface components {
             is_active?: boolean | null;
             /** Name */
             name?: string | null;
-            /** Token */
-            token?: string | null;
         };
         /** StaffInviteIn */
         StaffInviteIn: {
@@ -8506,48 +8484,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"][];
-                };
-            };
-            /** @description Error (any 4xx/5xx) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_source_api_v1_admin_sources_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceOut"];
-                };
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (any 4xx/5xx) */
