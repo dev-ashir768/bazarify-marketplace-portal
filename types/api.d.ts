@@ -369,6 +369,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Category
+         * @description Admin-made category. Its slug/path is fixed from the name now; renaming changes only the
+         *     display name.
+         */
+        post: operations["create_category_api_v1_admin_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories/{category_id}": {
         parameters: {
             query?: never;
@@ -379,7 +400,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Category
+         * @description Only a category without subcategories. Its products become uncategorized and go back to
+         *     automatic (their store's default category on the next sync); stores using it as default lose it.
+         */
+        delete: operations["delete_category_api_v1_admin_categories__category_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -741,6 +767,27 @@ export interface paths {
         get: operations["list_products_api_v1_admin_products_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/bulk-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Category
+         * @description Put many products in one category at once. They stay there: sync and store default
+         *     categories no longer change them (until reset with category_id null).
+         */
+        post: operations["bulk_category_api_v1_admin_products_bulk_category_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2769,6 +2816,8 @@ export interface components {
         AdminStoreOut: {
             /** City */
             city: string | null;
+            /** Default Category Id */
+            default_category_id?: string | null;
             /** Description */
             description: string | null;
             /** External Store Id */
@@ -3049,6 +3098,18 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** BulkCategoryIn */
+        BulkCategoryIn: {
+            /** Category Id */
+            category_id: string | null;
+            /** Product Ids */
+            product_ids: string[];
+        };
+        /** BulkResult */
+        BulkResult: {
+            /** Updated */
+            updated: number;
+        };
         /** CacheCleanupIn */
         CacheCleanupIn: {
             /**
@@ -3074,6 +3135,13 @@ export interface components {
              * Format: uuid
              */
             variant_id: string;
+        };
+        /** CategoryIn */
+        CategoryIn: {
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -4964,6 +5032,8 @@ export interface components {
         StoreUpdate: {
             /** City */
             city?: string | null;
+            /** Default Category Id */
+            default_category_id?: string | null;
             /** Description */
             description?: string | null;
             /** Hidden */
@@ -6235,6 +6305,86 @@ export interface operations {
             };
         };
     };
+    create_category_api_v1_admin_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_category_api_v1_admin_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     rename_category_api_v1_admin_categories__category_id__patch: {
         parameters: {
             query?: never;
@@ -7190,6 +7340,9 @@ export interface operations {
                 status?: components["schemas"]["ProductStatus"] | null;
                 q?: string | null;
                 provider_id?: string | null;
+                store_id?: string | null;
+                category_id?: string | null;
+                uncategorized?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -7206,6 +7359,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AdminProductItem_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_category_api_v1_admin_products_bulk_category_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
                 };
             };
             /** @description Validation error */

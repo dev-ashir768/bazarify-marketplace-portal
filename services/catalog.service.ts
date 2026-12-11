@@ -19,8 +19,26 @@ export type QualityStatus = Schema<"QualityStatus">;
 export type ImageSettings = Schema<"ImageSettings">;
 
 // Products
-export async function listProducts(params: { q?: string; status?: string; provider_id?: string; limit: number; offset: number }) {
+export async function listProducts(params: {
+  q?: string;
+  status?: string;
+  provider_id?: string;
+  store_id?: string;
+  category_id?: string;
+  uncategorized?: boolean;
+  limit: number;
+  offset: number;
+}) {
   return (await apiClient.get<Page<AdminProduct>>("/admin/products", { params })).data;
+}
+/** category_id null = back to automatic (the store's default category). */
+export async function bulkSetCategory(productIds: string[], categoryId: string | null) {
+  return (
+    await apiClient.post<Schema<"BulkResult">>("/admin/products/bulk-category", {
+      product_ids: productIds,
+      category_id: categoryId,
+    })
+  ).data;
 }
 export async function getProduct(id: string) {
   return (await apiClient.get<AdminProductDetail>(`/admin/products/${id}`)).data;
@@ -50,6 +68,12 @@ export async function mergeBrand(id: string, intoBrandId: string) {
 }
 export async function renameCategory(id: string, name: string) {
   return (await apiClient.patch<Category>(`/admin/categories/${id}`, { name })).data;
+}
+export async function createCategory(name: string, parentId: string | null) {
+  return (await apiClient.post<Category>("/admin/categories", { name, parent_id: parentId })).data;
+}
+export async function deleteCategory(id: string) {
+  await apiClient.delete(`/admin/categories/${id}`);
 }
 
 // Match review
