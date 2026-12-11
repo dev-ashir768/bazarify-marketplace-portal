@@ -1,10 +1,10 @@
 "use client";
 
-import { Download, Columns3, Search, X } from "lucide-react";
+import { Download, Columns3 } from "lucide-react";
+import { SearchFilter } from "@/components/shared/filters";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -69,25 +69,12 @@ export function DataTableToolbar({
       ) : !showSearch ? (
         <div />
       ) : (
-      <div className="relative w-full max-w-sm">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
-        <Input
-          value={globalFilter}
-          onChange={(event) => table.setGlobalFilter(event.target.value)}
+        <SearchFilter
+          value={globalFilter || undefined}
+          onChange={(v) => table.setGlobalFilter(v ?? "")}
           placeholder={searchPlaceholder}
-          className="h-10 rounded-lg border-border bg-background pl-9 pr-9"
+          className="w-full sm:w-80"
         />
-        {globalFilter ? (
-          <button
-            type="button"
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted hover:text-ink"
-            aria-label="Clear search"
-            onClick={() => table.setGlobalFilter("")}
-          >
-            <X className="size-4" />
-          </button>
-        ) : null}
-      </div>
       )}
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 self-end sm:self-auto">

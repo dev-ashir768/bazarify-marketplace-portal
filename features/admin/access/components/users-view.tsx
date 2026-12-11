@@ -4,6 +4,7 @@ import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MailPlus, UserPlus } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
@@ -12,7 +13,6 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -73,14 +73,8 @@ function InviteDialog({ roles, onClose }: { roles: Role[]; onClose: () => void }
             invite.mutate({ email: String(f.get("email")).trim(), full_name: String(f.get("full_name")).trim() || null, roles: [...picked] });
           }}
         >
-          <div className="grid gap-1.5">
-            <Label htmlFor="i-email">Email</Label>
-            <Input id="i-email" name="email" type="email" required autoComplete="off" />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="i-name">Full name</Label>
-            <Input id="i-name" name="full_name" maxLength={200} />
-          </div>
+          <OutlinedInput label="Email" id="i-email" name="email" type="email" required autoComplete="off" />
+          <OutlinedInput label="Full name" id="i-name" name="full_name" maxLength={200} />
           <div className="grid gap-1.5">
             <Label>Roles</Label>
             <RolePicker roles={roles.filter((r) => r.name !== "customer")} selected={picked} onToggle={toggle} />

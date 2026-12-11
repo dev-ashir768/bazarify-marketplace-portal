@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 
+import { OutlinedInput, OutlinedTextarea } from "@/components/shared/outlined-field";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { humanize } from "@/lib/format";
 import type { CancelReason, VendorOrderState, VendorPart } from "@/services/orders.service";
 
@@ -57,8 +55,7 @@ export function CancelDialog({
             options={CANCEL_REASONS.map((r) => ({ value: r, label: humanize(r) }))}
             isClearable={false}
           />
-          <Label htmlFor="cancel-note">Note (optional)</Label>
-          <Textarea id="cancel-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <OutlinedTextarea id="cancel-note" label="Note (optional)" name="cancel-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Keep it</Button>
@@ -117,10 +114,8 @@ export function StateDialog({
               />
             </>
           )}
-          <Label htmlFor="tracking">Tracking number</Label>
-          <Input id="tracking" maxLength={120} value={tracking} onChange={(e) => setTracking(e.target.value)} />
-          <Label htmlFor="state-note">Note</Label>
-          <Textarea id="state-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <OutlinedInput id="tracking" label="Tracking number" name="tracking" maxLength={120} value={tracking} onChange={(e) => setTracking(e.target.value)} />
+          <OutlinedTextarea id="state-note" label="Note" name="state-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>

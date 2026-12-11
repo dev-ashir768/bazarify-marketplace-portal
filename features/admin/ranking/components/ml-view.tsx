@@ -131,7 +131,6 @@ export function MLView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        className="mb-0"
         title="Learned ranking"
         description="A model that learns which products convert (view → cart/purchase) from rating, reviews, price, stock, images and freshness."
         actions={

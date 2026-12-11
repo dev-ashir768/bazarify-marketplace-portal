@@ -36,7 +36,6 @@ export function RecommendationsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        className="mb-0"
         title="Recommendations"
         description="“Customers also viewed”, trending and personal picks, built from how shoppers browse."
         actions={

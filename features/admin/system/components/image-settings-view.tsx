@@ -3,13 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -54,7 +53,7 @@ export function ImageSettingsView() {
   const st = stats.data;
   return (
     <div className="space-y-6">
-      <PageHeader className="mb-0" title="Image settings" description="How vendor images are checked, optimised (WebP/AVIF) and cached on the server." />
+      <PageHeader title="Image settings" description="How vendor images are checked, optimised (WebP/AVIF) and cached on the server." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard loading={!st} label="Cached copies" value={formatNumber(st?.entries)} />
         <StatCard loading={!st} label="Cache size" value={st ? `${(st.usage_bytes / 1024 ** 3).toFixed(2)} GB` : "—"} hint={st ? `${formatPercent(st.usage_ratio)} of the limit` : undefined} />
@@ -98,11 +97,12 @@ export function ImageSettingsView() {
             >
               <fieldset disabled={!canManage} className="contents">
                 {FIELDS.map((fld) => (
-                  <div key={fld.key} className="grid gap-1.5">
-                    <Label htmlFor={fld.key}>{fld.label}</Label>
-                    <Input id={fld.key} name={fld.key} type="number" min={fld.min} max={fld.max} step={fld.step ?? 1} defaultValue={String(s[fld.key])} required />
-                    <p className="text-xs text-ink-muted">{fld.help}</p>
-                  </div>
+                  <OutlinedInput
+                    key={fld.key}
+                    label={fld.label}
+                    id={fld.key} name={fld.key} type="number" min={fld.min} max={fld.max} step={fld.step ?? 1} defaultValue={String(s[fld.key])} required
+                    hint={fld.help}
+                  />
                 ))}
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
                   <input type="checkbox" name="avif_enabled" defaultChecked={s.avif_enabled} className="size-4 accent-[var(--brand)]" />

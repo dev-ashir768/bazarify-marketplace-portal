@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -60,14 +60,8 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
             });
           }}
         >
-          <div className="grid gap-1.5">
-            <Label htmlFor="r-name">Name</Label>
-            <Input id="r-name" name="name" defaultValue={rule?.name ?? ""} required minLength={2} maxLength={100} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="r-desc">Description</Label>
-            <Input id="r-desc" name="description" defaultValue={rule?.description ?? ""} maxLength={500} />
-          </div>
+          <OutlinedInput label="Name" id="r-name" name="name" defaultValue={rule?.name ?? ""} required minLength={2} maxLength={100} />
+          <OutlinedInput label="Description" id="r-desc" name="description" defaultValue={rule?.description ?? ""} maxLength={500} />
           {!rule && (
             <FloatingSelect
               label="Applies to"

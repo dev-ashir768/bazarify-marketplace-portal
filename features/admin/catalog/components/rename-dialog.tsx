@@ -1,8 +1,8 @@
 "use client";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 
 export function RenameDialog({
   open,
@@ -36,7 +36,7 @@ export function RenameDialog({
             if (name) onSave(name);
           }}
         >
-          <Input name="name" defaultValue={value} required maxLength={150} aria-label="Name" autoFocus />
+          <OutlinedInput id="rename-name" label="Name" name="name" defaultValue={value} required maxLength={150} autoFocus />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

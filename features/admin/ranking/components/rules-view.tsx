@@ -138,7 +138,6 @@ export function RulesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        className="mb-0"
         title="Ranking rules"
         description="How products are ordered in listings and boosted in search. Search relevance always comes first."
         actions={

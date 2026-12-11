@@ -5,6 +5,7 @@ import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, EyeOff, Flag, History, Star, X } from "lucide-react";
 
+import { OutlinedTextarea } from "@/components/shared/outlined-field";
 import { FilterBar, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { Pager } from "@/components/shared/pager";
@@ -15,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -57,7 +57,7 @@ function ReasonDialog({ title, onConfirm, onClose, busy }: { title: string; onCo
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>The reason is kept in the moderation log.</DialogDescription>
         </DialogHeader>
-        <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Reason (optional)" aria-label="Reason" />
+        <OutlinedTextarea id="moderation-reason" label="Reason (optional)" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button disabled={busy} onClick={() => onConfirm(reason.trim() || undefined)}>Confirm</Button>

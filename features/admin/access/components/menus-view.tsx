@@ -5,14 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -68,23 +67,19 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
           <DialogDescription>Leave the path empty for a group heading. Without a permission, every portal user sees it.</DialogDescription>
         </DialogHeader>
         <form id="menu-form" className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(new FormData(e.currentTarget)); }}>
+          <OutlinedInput label="Title" id="m-title" name="title" defaultValue={menu?.title ?? ""} required maxLength={100} />
+          <OutlinedInput
+            label="Key (stable id)"
+            id="m-key" name="key" defaultValue={menu?.key ?? ""} required pattern="^[a-z][a-z0-9_.\-]{1,63}$" placeholder="e.g. marketing.coupons"
+          />
+          <OutlinedInput
+            label="Path"
+            id="m-path" name="path" defaultValue={menu?.path ?? ""} pattern="^/.*" placeholder="/marketing/coupons (shown at /admin/marketing/coupons)"
+          />
           <div className="grid gap-1.5">
-            <Label htmlFor="m-title">Title</Label>
-            <Input id="m-title" name="title" defaultValue={menu?.title ?? ""} required maxLength={100} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="m-key">Key (stable id)</Label>
-            <Input id="m-key" name="key" defaultValue={menu?.key ?? ""} required pattern="^[a-z][a-z0-9_.\-]{1,63}$" placeholder="e.g. marketing.coupons" />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="m-path">Path</Label>
-            <Input id="m-path" name="path" defaultValue={menu?.path ?? ""} pattern="^/.*" placeholder="/marketing/coupons (shown at /admin/marketing/coupons)" />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="m-icon">Icon (lucide name)</Label>
-            <div className="flex items-center gap-2">
-              <Input id="m-icon" name="icon" value={icon} onChange={(e) => setIcon(e.target.value)} placeholder="e.g. shopping-cart" />
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-border">
+            <div className="flex items-end gap-2">
+              <OutlinedInput id="m-icon" label="Icon (lucide name)" name="icon" value={icon} onChange={(e) => setIcon(e.target.value)} placeholder="e.g. shopping-cart" className="flex-1" />
+              <span className="flex size-12.5 shrink-0 items-center justify-center rounded-md border border-ink/25">
                 {icon && <DynamicIcon name={icon as IconName} className="size-4" fallback={() => <span className="text-xs text-sale">?</span>} />}
               </span>
             </div>

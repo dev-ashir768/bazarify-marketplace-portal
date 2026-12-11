@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -11,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { hasPermission, useCan, useSession } from "@/features/auth/hooks/use-session";
@@ -63,11 +62,11 @@ function RoleDialog({ role, permissions, onClose }: { role: Role | null; permiss
             save.mutate(String(new FormData(e.currentTarget).get("name")).trim());
           }}
         >
-          <div className="grid gap-1.5">
-            <Label htmlFor="role-name">Name</Label>
-            <Input id="role-name" name="name" defaultValue={role?.name ?? ""} required pattern="^[a-z][a-z0-9_]{2,49}$" placeholder="e.g. order_manager" />
-            <p className="text-xs text-ink-muted">Lowercase letters, numbers and _ (3–50).</p>
-          </div>
+          <OutlinedInput
+            label="Name"
+            id="role-name" name="name" defaultValue={role?.name ?? ""} required pattern="^[a-z][a-z0-9_]{2,49}$" placeholder="e.g. order_manager"
+            hint="Lowercase letters, numbers and _ (3–50)."
+          />
           {groupPermissions(permissions).map(([area, perms]) => (
             <fieldset key={area} className="grid gap-1.5">
               <legend className="mb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">{humanize(area)}</legend>

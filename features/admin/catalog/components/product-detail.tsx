@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye, EyeOff, Images, Lock, LockOpen } from "lucide-react";
 
+import { OutlinedInput, OutlinedTextarea } from "@/components/shared/outlined-field";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
@@ -12,10 +13,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -123,10 +121,7 @@ function EditCard({ p }: { p: AdminProductDetail }) {
         )}
         <form key={p.updated_at} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <fieldset disabled={!canManage} className="contents">
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" name="title" defaultValue={p.title} required maxLength={300} />
-            </div>
+            <OutlinedInput label="Title" id="title" name="title" defaultValue={p.title} required maxLength={300} className="sm:col-span-2" />
             <FloatingSelect
               label="Brand"
               name="brand_id"
@@ -145,14 +140,12 @@ function EditCard({ p }: { p: AdminProductDetail }) {
               isDisabled={!canManage}
               className="self-end"
             />
-            <div className="grid gap-1.5">
-              <Label htmlFor="weight_grams">Weight (grams)</Label>
-              <Input id="weight_grams" name="weight_grams" type="number" min={0} defaultValue={p.weight_grams ?? ""} />
-            </div>
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea id="description" name="description" defaultValue={p.description ?? ""} rows={5} />
-            </div>
+            <OutlinedInput label="Weight (grams)" id="weight_grams" name="weight_grams" type="number" min={0} defaultValue={p.weight_grams ?? ""} />
+            <OutlinedTextarea
+              label="Description"
+              id="description" name="description" defaultValue={p.description ?? ""} rows={5}
+              className="sm:col-span-2"
+            />
             {canManage && (
               <div>
                 <Button type="submit" disabled={save.isPending}>
@@ -224,7 +217,6 @@ export function ProductDetail({ id }: { id: string }) {
       <div>
         {back}
         <PageHeader
-          className="mb-0"
           title={<span className="line-clamp-2">{p.title}</span>}
           description={
             <span className="flex flex-wrap items-center gap-2">

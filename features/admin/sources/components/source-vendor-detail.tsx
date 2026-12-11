@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
@@ -139,7 +138,6 @@ export function SourceVendorDetail({ sourceId, vendorId }: { sourceId: string; v
       <div>
         {back}
         <PageHeader
-          className="mb-0"
           title={
             <span className="flex flex-wrap items-center gap-3">
               {v.name} {imported && <StatusBadge tone="success" label="Imported" />}
@@ -200,14 +198,11 @@ export function SourceVendorDetail({ sourceId, vendorId }: { sourceId: string; v
                 doImport.mutate({ delivery_fee: String(f.get("delivery_fee") || "0"), name: String(f.get("name")).trim() || undefined });
               }}
             >
-              <div className="grid gap-1.5">
-                <Label htmlFor="name">Name on Bazarify</Label>
-                <Input id="name" name="name" defaultValue={v.name} maxLength={200} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="delivery_fee">Delivery fee (PKR)</Label>
-                <Input id="delivery_fee" name="delivery_fee" type="number" min={0} step="1" defaultValue={0} required />
-              </div>
+              <OutlinedInput label="Name on Bazarify" id="name" name="name" defaultValue={v.name} maxLength={200} />
+              <OutlinedInput
+                label="Delivery fee (PKR)"
+                id="delivery_fee" name="delivery_fee" type="number" min={0} step="1" defaultValue={0} required
+              />
               <Button type="submit" disabled={doImport.isPending || selected.size === 0}>
                 Import {selected.size ? `(${selected.size} store${selected.size > 1 ? "s" : ""})` : ""}
               </Button>

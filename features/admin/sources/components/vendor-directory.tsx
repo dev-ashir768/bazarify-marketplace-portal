@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, RefreshCw } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
@@ -11,7 +12,6 @@ import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
@@ -79,7 +79,7 @@ function TokenDialog({ source, open, onOpenChange }: { source: Source; open: boo
             save.mutate(String(new FormData(e.currentTarget).get("token")).trim());
           }}
         >
-          <Input name="token" type="password" autoComplete="off" required minLength={10} aria-label="New token" />
+          <OutlinedInput id="new-token" label="New token" name="token" type="password" autoComplete="off" required minLength={10} />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

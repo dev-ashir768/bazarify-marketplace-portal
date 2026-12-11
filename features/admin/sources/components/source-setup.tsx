@@ -2,10 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
@@ -40,10 +39,7 @@ export function SourceSetup() {
             create.mutate(String(new FormData(e.currentTarget).get("token")).trim());
           }}
         >
-          <div className="grid flex-1 gap-1.5">
-            <Label htmlFor="token">API token</Label>
-            <Input id="token" name="token" type="password" autoComplete="off" required minLength={10} />
-          </div>
+          <OutlinedInput label="API token" id="token" name="token" type="password" autoComplete="off" required minLength={10} className="flex-1" />
           <Button type="submit" disabled={create.isPending}>
             Connect
           </Button>

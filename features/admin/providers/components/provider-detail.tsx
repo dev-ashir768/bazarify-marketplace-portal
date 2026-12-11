@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -71,22 +71,19 @@ function SettingsCard({ p }: { p: Provider }) {
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <fieldset disabled={!canManage} className="contents">
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" name="name" defaultValue={p.name} required maxLength={200} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="delivery_fee">Delivery fee (PKR, per order)</Label>
-              <Input id="delivery_fee" name="delivery_fee" type="number" min={0} step="1" defaultValue={Number(p.delivery_fee)} required />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="sync_interval_minutes">Sync every (minutes)</Label>
-              <Input id="sync_interval_minutes" name="sync_interval_minutes" type="number" min={5} defaultValue={p.sync_interval_minutes} required />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="full_sync_interval_hours">Full sync every (hours)</Label>
-              <Input id="full_sync_interval_hours" name="full_sync_interval_hours" type="number" min={1} defaultValue={p.full_sync_interval_hours} required />
-            </div>
+            <OutlinedInput label="Name" id="name" name="name" defaultValue={p.name} required maxLength={200} className="sm:col-span-2" />
+            <OutlinedInput
+              label="Delivery fee (PKR, per order)"
+              id="delivery_fee" name="delivery_fee" type="number" min={0} step="1" defaultValue={Number(p.delivery_fee)} required
+            />
+            <OutlinedInput
+              label="Sync every (minutes)"
+              id="sync_interval_minutes" name="sync_interval_minutes" type="number" min={5} defaultValue={p.sync_interval_minutes} required
+            />
+            <OutlinedInput
+              label="Full sync every (hours)"
+              id="full_sync_interval_hours" name="full_sync_interval_hours" type="number" min={1} defaultValue={p.full_sync_interval_hours} required
+            />
             <div className="flex items-end">
               {canManage && (
                 <Button type="submit" disabled={save.isPending}>
@@ -136,7 +133,6 @@ export function ProviderDetail({ id }: { id: string }) {
       <div>
         {back}
         <PageHeader
-          className="mb-0"
           title={
             <span className="flex flex-wrap items-center gap-3">
               {p.name}

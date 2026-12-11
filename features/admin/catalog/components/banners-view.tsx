@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Trash2 } from "lucide-react";
 
+import { FloatingDateTime } from "@/components/shared/floating-date-time";
 import { FloatingSelect } from "@/components/shared/floating-select";
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
@@ -51,12 +53,7 @@ function errorText(e: unknown) {
   return err.fields[0]?.message ?? err.display;
 }
 
-/** ISO (UTC) <-> the browser's local "YYYY-MM-DDTHH:mm" used by datetime-local inputs. */
-function toLocalInput(iso: string | null | undefined) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
+/** The local "YYYY-MM-DDTHH:mm" a date field submits -> ISO (UTC), or null when empty. */
 function fromLocalInput(v: FormDataEntryValue | null) {
   const s = String(v ?? "");
   return s ? new Date(s).toISOString() : null;
@@ -190,50 +187,42 @@ function BannerDialog({
             options={PLACEMENTS.map((p) => ({ value: p.value, label: p.label }))}
             isClearable={false}
           />
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-title">Name (only shown here)</Label>
-            <Input id="b-title" name="title" defaultValue={banner?.title ?? ""} required maxLength={120} />
+          <OutlinedInput id="b-title" label="Name (only shown here)" name="title" defaultValue={banner?.title ?? ""} required maxLength={120} />
+          <OutlinedInput
+            id="b-alt"
+            label="What the banner says"
+            name="alt_text"
+            defaultValue={banner?.alt_text ?? ""}
+            required
+            maxLength={200}
+            placeholder="e.g. Ayesha Collection: everyday elegance"
+            hint="Read aloud by screen readers and shown if the image can't load."
+          />
+          <OutlinedInput
+            id="b-link"
+            label="Link (optional)"
+            name="link_url"
+            defaultValue={banner?.link_url ?? ""}
+            maxLength={1000}
+            placeholder="/search?q=lawn or https://…"
+            pattern="(/[^/].*|/|https?://.+)"
+            title="A page on the site (starting with /) or a full https:// address"
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FloatingDateTime label="Show from (optional)" name="starts_at" defaultValue={banner?.starts_at} />
+            <FloatingDateTime label="Show until (optional)" name="ends_at" defaultValue={banner?.ends_at} defaultTime="23:59" />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-alt">What the banner says</Label>
-            <Input
-              id="b-alt"
-              name="alt_text"
-              defaultValue={banner?.alt_text ?? ""}
-              required
-              maxLength={200}
-              placeholder="e.g. Ayesha Collection: everyday elegance"
+          <div className="grid grid-cols-2 items-center gap-4">
+            <OutlinedInput
+              id="b-order"
+              label="Order"
+              name="sort_order"
+              type="number"
+              min={0}
+              max={10000}
+              defaultValue={banner?.sort_order ?? 0}
             />
-            <p className="text-xs text-ink-muted">Read aloud by screen readers and shown if the image can&apos;t load.</p>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-link">Link (optional)</Label>
-            <Input
-              id="b-link"
-              name="link_url"
-              defaultValue={banner?.link_url ?? ""}
-              maxLength={1000}
-              placeholder="/search?q=lawn or https://…"
-              pattern="(/[^/].*|/|https?://.+)"
-              title="A page on the site (starting with /) or a full https:// address"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="b-start">Show from (optional)</Label>
-              <Input id="b-start" name="starts_at" type="datetime-local" defaultValue={toLocalInput(banner?.starts_at)} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="b-end">Show until (optional)</Label>
-              <Input id="b-end" name="ends_at" type="datetime-local" defaultValue={toLocalInput(banner?.ends_at)} />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 items-end gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="b-order">Order</Label>
-              <Input id="b-order" name="sort_order" type="number" min={0} max={10000} defaultValue={banner?.sort_order ?? 0} />
-            </div>
-            <div className="flex h-9 items-center gap-2">
+            <div className="flex items-center gap-2 pt-2">
               <Switch id="b-active" checked={active} onCheckedChange={setActive} />
               <Label htmlFor="b-active">Show on the website</Label>
             </div>

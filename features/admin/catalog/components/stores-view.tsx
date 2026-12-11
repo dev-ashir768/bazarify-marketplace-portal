@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { OutlinedInput, OutlinedTextarea } from "@/components/shared/outlined-field";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
@@ -10,10 +11,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -62,22 +60,10 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
           }}
         >
           <fieldset disabled={!canManage} className="contents">
-            <div className="grid gap-1.5">
-              <Label htmlFor="s-name">Name</Label>
-              <Input id="s-name" name="name" defaultValue={store.name} required maxLength={200} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="s-city">City</Label>
-              <Input id="s-city" name="city" defaultValue={store.city ?? ""} maxLength={80} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="s-logo">Logo URL</Label>
-              <Input id="s-logo" name="logo_url" type="url" defaultValue={store.logo_url ?? ""} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="s-desc">Description</Label>
-              <Textarea id="s-desc" name="description" defaultValue={store.description ?? ""} rows={4} maxLength={2000} />
-            </div>
+            <OutlinedInput label="Name" id="s-name" name="name" defaultValue={store.name} required maxLength={200} />
+            <OutlinedInput label="City" id="s-city" name="city" defaultValue={store.city ?? ""} maxLength={80} />
+            <OutlinedInput label="Logo URL" id="s-logo" name="logo_url" type="url" defaultValue={store.logo_url ?? ""} />
+            <OutlinedTextarea label="Description" id="s-desc" name="description" defaultValue={store.description ?? ""} rows={4} maxLength={2000} />
             {canManage && (
               <div className="flex flex-wrap gap-2 pb-6">
                 <Button type="submit" disabled={save.isPending}>Save</Button>

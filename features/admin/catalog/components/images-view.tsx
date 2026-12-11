@@ -5,14 +5,13 @@ import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, RefreshCw, Star, X } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { FilterBar, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
@@ -92,10 +91,7 @@ function ImageSheet({ img, onClose }: { img: AdminImage; onClose: () => void }) 
                 save.mutate({ alt_text: String(new FormData(e.currentTarget).get("alt")).trim() || null });
               }}
             >
-              <div className="grid gap-1.5">
-                <Label htmlFor="alt">Alt text (accessibility, SEO)</Label>
-                <Input id="alt" name="alt" defaultValue={img.alt_text ?? ""} maxLength={300} />
-              </div>
+              <OutlinedInput label="Alt text (accessibility, SEO)" id="alt" name="alt" defaultValue={img.alt_text ?? ""} maxLength={300} />
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" size="sm" disabled={save.isPending}>Save alt text</Button>
                 {!img.is_primary && (
