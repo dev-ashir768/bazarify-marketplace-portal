@@ -14,12 +14,18 @@ const floatedLabel = cn(
   "group-focus-within:top-2 group-focus-within:left-[18px] group-focus-within:text-xs",
   "group-has-[input[placeholder]:not(:placeholder-shown)]:top-2 group-has-[input[placeholder]:not(:placeholder-shown)]:left-[18px] group-has-[input[placeholder]:not(:placeholder-shown)]:text-xs",
   "group-data-[filled=true]:top-2 group-data-[filled=true]:left-[18px] group-data-[filled=true]:text-xs",
+  // Browser autofill: Chrome hides the value from the page until the user interacts, so the
+  // input still counts as :placeholder-shown. :autofill is set immediately, so float on it too.
+  "group-has-[input:autofill]:top-2 group-has-[input:autofill]:left-[18px] group-has-[input:autofill]:text-xs",
+  "group-has-[input:-webkit-autofill]:top-2 group-has-[input:-webkit-autofill]:left-[18px] group-has-[input:-webkit-autofill]:text-xs",
 );
 
 const floatedLegend = cn(
   "group-focus-within:max-w-full group-focus-within:px-1.5",
   "group-has-[input[placeholder]:not(:placeholder-shown)]:max-w-full group-has-[input[placeholder]:not(:placeholder-shown)]:px-1.5",
   "group-data-[filled=true]:max-w-full group-data-[filled=true]:px-1.5",
+  "group-has-[input:autofill]:max-w-full group-has-[input:autofill]:px-1.5",
+  "group-has-[input:-webkit-autofill]:max-w-full group-has-[input:-webkit-autofill]:px-1.5",
 );
 
 type FieldShellProps = BaseProps & {
