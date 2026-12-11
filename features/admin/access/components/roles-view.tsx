@@ -86,7 +86,7 @@ function RoleDialog({ role, permissions, onClose }: { role: Role | null; permiss
           ))}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="role-form" disabled={save.isPending}>Save role</Button>
         </DialogFooter>
       </DialogContent>
@@ -178,7 +178,7 @@ export function RolesView() {
               <DialogDescription>Users with this role lose its access immediately. This can&apos;t be undone.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
               <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>Delete role</Button>
             </DialogFooter>
           </DialogContent>

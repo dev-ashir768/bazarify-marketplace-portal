@@ -86,6 +86,9 @@ function AlertDialogFooter({
       data-slot="alert-dialog-footer"
       className={cn(
         "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "*:data-[slot=button]:h-9 *:data-[slot=button]:min-w-24 *:data-[slot=button]:px-4",
+        "*:data-[slot=alert-dialog-action]:h-9 *:data-[slot=alert-dialog-action]:min-w-24 *:data-[slot=alert-dialog-action]:px-4",
+        "*:data-[slot=alert-dialog-cancel]:h-9 *:data-[slot=alert-dialog-cancel]:min-w-24 *:data-[slot=alert-dialog-cancel]:px-4",
         className
       )}
       {...props}
@@ -143,11 +146,13 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  size = "lg",
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
     <Button
       data-slot="alert-dialog-action"
+      size={size}
       className={cn(className)}
       {...props}
     />
@@ -157,7 +162,7 @@ function AlertDialogAction({
 function AlertDialogCancel({
   className,
   variant = "outline",
-  size = "default",
+  size = "lg",
   ...props
 }: AlertDialogPrimitive.Close.Props &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -165,7 +170,7 @@ function AlertDialogCancel({
     <AlertDialogPrimitive.Close
       data-slot="alert-dialog-cancel"
       className={cn(className)}
-      render={<Button variant={variant} size={size} />}
+      render={<Button type="button" variant={variant} size={size} />}
       {...props}
     />
   )

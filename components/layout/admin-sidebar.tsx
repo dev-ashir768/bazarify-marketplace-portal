@@ -2,24 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 
 import { Logo } from "@/components/layout/logo";
+import { MenuIcon } from "@/components/shared/menu-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { portalHref, routes } from "@/config/routes";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { cn } from "@/lib/utils";
 import type { MenuNode } from "@/services/auth.service";
-
-function MenuIcon({ name }: { name: string | null | undefined }) {
-  return (
-    <DynamicIcon
-      name={(name || "circle") as IconName}
-      className="size-4 shrink-0"
-      fallback={() => <span className="size-4 shrink-0" />}
-    />
-  );
-}
 
 function NavLink({ node, active, nested }: { node: MenuNode; active: boolean; nested?: boolean }) {
   return (
@@ -33,7 +23,7 @@ function NavLink({ node, active, nested }: { node: MenuNode; active: boolean; ne
           : "text-ink-muted hover:bg-sidebar-accent/50 hover:text-ink",
       )}
     >
-      {!nested && <MenuIcon name={node.icon} />}
+      {!nested && <MenuIcon name={node.icon} className="size-4 shrink-0" />}
       <span className="truncate">{node.title}</span>
     </Link>
   );

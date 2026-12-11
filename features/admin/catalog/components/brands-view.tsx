@@ -57,7 +57,7 @@ function MergeDialog({ brand, brands, onClose }: { brand: Brand; brands: Brand[]
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button variant="destructive" disabled={!into || merge.isPending} onClick={() => merge.mutate()}>
             Merge
           </Button>

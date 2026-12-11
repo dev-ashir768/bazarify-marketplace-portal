@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ChevronRight } from "lucide-react";
+import type { DateRange } from "react-day-picker";
 
+import {
+  DateRangePicker,
+  daysFromRange,
+  rangeFromDays,
+} from "@/components/shared/date-range-picker";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { Segmented } from "@/components/shared/segmented";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,12 +25,6 @@ import { formatCompact, formatDay, formatNumber, formatPercent, formatPrice } fr
 import { queryKeys } from "@/lib/query-keys";
 import { getOrdersAnalytics, getOverview } from "@/services/analytics.service";
 import { getVendorPerformance } from "@/services/orders.service";
-
-const DAYS = [
-  { value: 7, label: "7 days" },
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
-];
 
 const ordersConfig = {
   order_value: { label: "Order value", color: "var(--brand)" },
@@ -207,7 +206,11 @@ export function DashboardView() {
   const { data: me } = useSession();
   const canAnalytics = useCan("analytics:read");
   const canOrders = useCan("orders:read");
-  const [days, setDays] = useState(30);
+  const [range, setRange] = useState<DateRange | undefined>(undefined);
+  useEffect(() => {
+    setRange(rangeFromDays(30, new Date()));
+  }, []);
+  const days = useMemo(() => daysFromRange(range, 90), [range]);
   const overview = useQuery({ queryKey: queryKeys.analytics.overview(), queryFn: getOverview, enabled: canAnalytics });
   const o = overview.data;
   const name = me?.full_name?.split(" ")[0];
@@ -220,7 +223,7 @@ export function DashboardView() {
       <PageHeader
         title={name ? `Welcome, ${name}` : "Dashboard"}
         description="Live marketplace numbers"
-        actions={<Segmented label="Period" value={days} options={DAYS} onChange={setDays} />}
+        actions={<DateRangePicker value={range} onChange={setRange} maxDays={90} />}
       />
       {overview.error && <QueryError error={overview.error} onRetry={() => overview.refetch()} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

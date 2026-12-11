@@ -39,7 +39,7 @@ export function RenameDialog({
           <OutlinedInput id="rename-name" label="Name" name="name" defaultValue={value} required maxLength={150} autoFocus />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button type="submit" form="rename-form" disabled={busy}>Save</Button>
         </DialogFooter>
       </DialogContent>

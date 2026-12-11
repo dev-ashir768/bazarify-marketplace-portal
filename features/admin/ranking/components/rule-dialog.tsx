@@ -104,7 +104,7 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="rule-form" disabled={save.isPending || total <= 0}>Save rule</Button>
         </DialogFooter>
       </DialogContent>

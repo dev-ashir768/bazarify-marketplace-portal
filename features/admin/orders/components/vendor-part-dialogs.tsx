@@ -58,7 +58,7 @@ export function CancelDialog({
           <OutlinedTextarea id="cancel-note" label="Note (optional)" name="cancel-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Keep it</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Keep it</Button>
           <Button variant="destructive" disabled={busy} onClick={() => onConfirm({ reason, note: note.trim() || undefined })}>
             Cancel vendor order
           </Button>
@@ -118,7 +118,7 @@ export function StateDialog({
           <OutlinedTextarea id="state-note" label="Note" name="state-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button
             disabled={busy}
             onClick={() =>

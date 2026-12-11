@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { MenuIcon } from "@/components/shared/menu-icon";
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
@@ -79,8 +79,8 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
           <div className="grid gap-1.5">
             <div className="flex items-end gap-2">
               <OutlinedInput id="m-icon" label="Icon (lucide name)" name="icon" value={icon} onChange={(e) => setIcon(e.target.value)} placeholder="e.g. shopping-cart" className="flex-1" />
-              <span className="flex size-12.5 shrink-0 items-center justify-center rounded-md border border-ink/25">
-                {icon && <DynamicIcon name={icon as IconName} className="size-4" fallback={() => <span className="text-xs text-sale">?</span>} />}
+              <span className="flex size-12.5 shrink-0 items-center justify-center rounded-md border border-ink/25 text-xs text-ink-muted">
+                {icon ? <MenuIcon name={icon} className="size-4" /> : null}
               </span>
             </div>
             <a href="https://lucide.dev/icons" target="_blank" rel="noreferrer" className="text-xs text-brand">Browse icons</a>
@@ -101,7 +101,7 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
           />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="menu-form" disabled={save.isPending}>Save</Button>
         </DialogFooter>
       </DialogContent>
@@ -148,7 +148,7 @@ export function MenusView() {
           <div key={n.id}>
             <div className="flex items-center gap-2 border-b border-border py-2 pr-2" style={{ paddingLeft: 12 + depth * 24 }}>
               <span className="flex size-7 shrink-0 items-center justify-center text-ink-muted">
-                {n.icon && <DynamicIcon name={n.icon as IconName} className="size-4" fallback={() => <span />} />}
+                {n.icon && <MenuIcon name={n.icon} className="size-4" fallback={false} />}
               </span>
               <div className="min-w-0 flex-1">
                 <p className={`text-sm ${n.path ? "" : "font-semibold"} ${n.is_active ? "" : "text-ink-muted line-through"}`}>{n.title}</p>
@@ -218,7 +218,7 @@ export function MenusView() {
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
               <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>Delete</Button>
             </DialogFooter>
           </DialogContent>

@@ -103,13 +103,15 @@ function DialogFooter({
       data-slot="dialog-footer"
       className={cn(
         "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        // Dialog actions: consistent height / padding across the admin portal.
+        "*:data-[slot=button]:h-9 *:data-[slot=button]:min-w-24 *:data-[slot=button]:px-4",
         className
       )}
       {...props}
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
+        <DialogPrimitive.Close render={<Button type="button" variant="outline" size="lg" />}>
           Close
         </DialogPrimitive.Close>
       )}

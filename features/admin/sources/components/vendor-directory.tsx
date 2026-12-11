@@ -56,6 +56,7 @@ const columns: Column<SourceVendor>[] = [
 
 function TokenDialog({ source, open, onOpenChange }: { source: Source; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (token: string) => updateSource(source.id, { token }),
     onSuccess: () => {
@@ -66,7 +67,7 @@ function TokenDialog({ source, open, onOpenChange }: { source: Source; open: boo
     onError: (e) => toast.add({ title: "Couldn't update", description: toApiError(e).display, type: "error" }),
   });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) setError(null); onOpenChange(o); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Replace Orio token</DialogTitle>
@@ -74,16 +75,39 @@ function TokenDialog({ source, open, onOpenChange }: { source: Source; open: boo
         </DialogHeader>
         <form
           id="token-form"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate(String(new FormData(e.currentTarget).get("token")).trim());
+            const token = String(new FormData(e.currentTarget).get("token") ?? "").trim();
+            if (!token) {
+              setError("Paste the new Orio API token.");
+              return;
+            }
+            if (token.length < 10) {
+              setError("Token looks too short — check you copied the full value.");
+              return;
+            }
+            setError(null);
+            save.mutate(token);
           }}
         >
-          <OutlinedInput id="new-token" label="New token" name="token" type="password" autoComplete="off" required minLength={10} />
+          <OutlinedInput
+            id="new-token"
+            label="New token"
+            name="token"
+            type="password"
+            autoComplete="off"
+            error={error ?? undefined}
+            onChange={() => error && setError(null)}
+          />
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="submit" form="token-form" disabled={save.isPending}>Save token</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" form="token-form" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : "Save token"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

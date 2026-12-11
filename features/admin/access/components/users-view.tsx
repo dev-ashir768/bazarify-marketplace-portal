@@ -81,7 +81,7 @@ function InviteDialog({ roles, onClose }: { roles: Role[]; onClose: () => void }
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="invite-form" disabled={invite.isPending || picked.size === 0}>Send invitation</Button>
         </DialogFooter>
       </DialogContent>

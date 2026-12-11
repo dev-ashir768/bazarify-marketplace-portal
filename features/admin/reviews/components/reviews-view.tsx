@@ -59,7 +59,7 @@ function ReasonDialog({ title, onConfirm, onClose, busy }: { title: string; onCo
         </DialogHeader>
         <OutlinedTextarea id="moderation-reason" label="Reason (optional)" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button disabled={busy} onClick={() => onConfirm(reason.trim() || undefined)}>Confirm</Button>
         </DialogFooter>
       </DialogContent>

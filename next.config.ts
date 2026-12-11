@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
+    optimizePackageImports: ["lucide-react", "recharts", "date-fns", "@tanstack/react-table"],
   },
   cacheComponents: true,
   partialPrefetching: true,

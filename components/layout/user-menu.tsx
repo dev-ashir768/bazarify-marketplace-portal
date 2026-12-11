@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ export function UserMenu({ name, email }: UserMenuProps) {
           <Button
             type="button"
             variant="ghost"
-            className="h-10 gap-2 rounded-md px-1.5 hover:bg-surface"
+            className="size-10 rounded-full p-0 hover:bg-surface"
             aria-label="Open account menu"
           />
         }
@@ -55,7 +55,6 @@ export function UserMenu({ name, email }: UserMenuProps) {
             {initials}
           </AvatarFallback>
         </Avatar>
-        <ChevronsUpDown className="hidden size-4 text-ink-muted sm:block" />
       </PopoverTrigger>
 
       <PopoverContent

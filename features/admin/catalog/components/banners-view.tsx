@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ImagePlus, Pencil, Trash2 } from "lucide-react";
 
 import { FloatingDateTime } from "@/components/shared/floating-date-time";
 import { FloatingSelect } from "@/components/shared/floating-select";
+import { ImageDropzone } from "@/components/shared/image-dropzone";
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
@@ -22,7 +23,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -47,6 +47,13 @@ import {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_MB = 10;
+
+/** Match website slot frames so the dropzone looks like the real banner size. */
+const SLOT_ASPECT: Record<BannerPlacement, string> = {
+  hero: "1283/447",
+  side_top: "414/300",
+  side_bottom: "414/300",
+};
 
 function errorText(e: unknown) {
   const err = toApiError(e);
@@ -82,10 +89,29 @@ function BannerDialog({
   const [file, setFile] = useState<File | null>(null);
   const [picked, setPicked] = useState<{ width: number; height: number } | null>(null);
   const [slot, setSlot] = useState<BannerPlacement>(banner?.placement ?? placement);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; alt_text?: string }>({});
   const rules = useQuery({ queryKey: queryKeys.catalog.bannerSizeRules(), queryFn: getBannerSizeRules, staleTime: Infinity });
   // Checked against the chosen slot: the new image if one is picked, else the current one.
   const dims = picked ?? (banner ? { width: banner.width, height: banner.height } : null);
   const problem = dims ? sizeProblem(rules.data?.[slot], dims.width, dims.height) : null;
+  const previewSrc = preview ?? (banner ? mediaSrc(banner.image_url) : null);
+
+  function applyFile(next: File | null) {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(next);
+    setFileError(null);
+    setPicked(null);
+    if (!next) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(next);
+    setPreview(url);
+    const img = new Image();
+    img.onload = () => setPicked({ width: img.naturalWidth, height: img.naturalHeight });
+    img.src = url;
+  }
 
   const save = useMutation({
     mutationFn: async (form: HTMLFormElement) => {
@@ -124,61 +150,45 @@ function BannerDialog({
         <DialogHeader>
           <DialogTitle>{banner ? `Edit “${banner.title}”` : "Add banner"}</DialogTitle>
           <DialogDescription>
-            JPEG, PNG or WebP up to {MAX_MB} MB, sized for its slot (checked below). It is resized and saved as WebP.
+            JPEG, PNG or WebP up to {MAX_MB} MB, sized for its slot. It is resized and saved as WebP.
           </DialogDescription>
         </DialogHeader>
         <form
           id="banner-form"
+          noValidate
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!banner && !file) return toast.add({ title: "Choose an image first", type: "error" });
-            if (problem) return;
+            const f = new FormData(e.currentTarget);
+            const title = String(f.get("title") ?? "").trim();
+            const alt = String(f.get("alt_text") ?? "").trim();
+            const nextErrors: { title?: string; alt_text?: string } = {};
+            if (!title) nextErrors.title = "Give this banner a name.";
+            if (!alt) nextErrors.alt_text = "Describe what the banner shows.";
+            setFieldErrors(nextErrors);
+            if (!banner && !file) {
+              setFileError("Add an image for this banner.");
+              return;
+            }
+            if (Object.keys(nextErrors).length || problem) return;
             save.mutate(e.currentTarget);
           }}
         >
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-file">{banner ? "Replace image (optional)" : "Image"}</Label>
-            {(preview ?? banner) && (
-              // eslint-disable-next-line @next/next/no-img-element -- local blob / proxied preview
-              <img
-                src={preview ?? mediaSrc(banner!.image_url)}
-                alt=""
-                className="max-h-48 w-full rounded-lg border border-border bg-surface object-contain"
-              />
-            )}
-            <Input
-              id="b-file"
-              type="file"
-              accept={ACCEPT}
-              required={!banner}
-              onChange={(e) => {
-                const picked = e.target.files?.[0] ?? null;
-                if (picked && picked.size > MAX_MB * 1024 * 1024) {
-                  e.target.value = "";
-                  return toast.add({ title: `Image is larger than ${MAX_MB} MB`, type: "error" });
-                }
-                if (preview) URL.revokeObjectURL(preview);
-                const url = picked ? URL.createObjectURL(picked) : null;
-                setFile(picked);
-                setPreview(url);
-                setPicked(null);
-                if (url) {
-                  const img = new Image();
-                  img.onload = () => setPicked({ width: img.naturalWidth, height: img.naturalHeight });
-                  img.src = url;
-                }
-              }}
-              aria-invalid={!!problem}
-              aria-describedby="b-file-help"
-            />
-            <p id="b-file-help" className={problem ? "text-xs text-destructive" : "text-xs text-ink-muted"}>
-              {problem ??
-                (dims
-                  ? `${dims.width} × ${dims.height} px fits this slot.`
-                  : PLACEMENTS.find((p) => p.value === slot)?.hint)}
-            </p>
-          </div>
+          <ImageDropzone
+            label={banner ? "Replace image (optional)" : "Image"}
+            accept={ACCEPT}
+            maxMb={MAX_MB}
+            aspect={SLOT_ASPECT[slot]}
+            previewUrl={previewSrc}
+            error={fileError ?? problem}
+            hint={
+              dims && !problem
+                ? `${dims.width} × ${dims.height} px fits this slot.`
+                : PLACEMENTS.find((p) => p.value === slot)?.hint
+            }
+            onReject={(msg) => setFileError(msg)}
+            onFile={applyFile}
+          />
           <FloatingSelect
             label="Where on the home page"
             name="placement"
@@ -187,16 +197,25 @@ function BannerDialog({
             options={PLACEMENTS.map((p) => ({ value: p.value, label: p.label }))}
             isClearable={false}
           />
-          <OutlinedInput id="b-title" label="Name (only shown here)" name="title" defaultValue={banner?.title ?? ""} required maxLength={120} />
+          <OutlinedInput
+            id="b-title"
+            label="Name (only shown here)"
+            name="title"
+            defaultValue={banner?.title ?? ""}
+            maxLength={120}
+            error={fieldErrors.title}
+            onChange={() => fieldErrors.title && setFieldErrors((e) => ({ ...e, title: undefined }))}
+          />
           <OutlinedInput
             id="b-alt"
             label="What the banner says"
             name="alt_text"
             defaultValue={banner?.alt_text ?? ""}
-            required
             maxLength={200}
             placeholder="e.g. Ayesha Collection: everyday elegance"
             hint="Read aloud by screen readers and shown if the image can't load."
+            error={fieldErrors.alt_text}
+            onChange={() => fieldErrors.alt_text && setFieldErrors((e) => ({ ...e, alt_text: undefined }))}
           />
           <OutlinedInput
             id="b-link"
@@ -205,8 +224,6 @@ function BannerDialog({
             defaultValue={banner?.link_url ?? ""}
             maxLength={1000}
             placeholder="/search?q=lawn or https://…"
-            pattern="(/[^/].*|/|https?://.+)"
-            title="A page on the site (starting with /) or a full https:// address"
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <FloatingDateTime label="Show from (optional)" name="starts_at" defaultValue={banner?.starts_at} />
@@ -229,10 +246,14 @@ function BannerDialog({
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="banner-form" disabled={save.isPending || !!problem || (!!file && !picked)}>
+          <Button
+            type="submit"
+            form="banner-form"
+            disabled={save.isPending || !!problem || (!!file && !picked)}
+          >
             {save.isPending ? "Saving…" : banner ? "Save" : "Add banner"}
           </Button>
         </DialogFooter>
@@ -376,7 +397,7 @@ export function BannersView() {
                   <Skeleton className="h-48 w-full rounded-xl" />
                 ) : group.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-ink-muted">
-                    No banners here yet. The website shows its built-in artwork until you add one.
+                    No banners here yet. The website shows an empty placeholder until you add one.
                   </p>
                 ) : (
                   <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
