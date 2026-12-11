@@ -4,9 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { portalHref } from "@/config/routes";
@@ -39,7 +38,7 @@ const columns: Column<AdminProduct>[] = [
       </div>
     ),
   },
-  { key: "price", header: "Price", align: "right", cell: priceRange },
+  { key: "price", header: "Price", align: "right", cell: priceRange, size: 230 },
   { key: "offers", header: "Vendors", align: "right", cell: (p) => formatNumber(p.offer_count) },
   {
     key: "stock",
@@ -74,45 +73,52 @@ export function ProductsList() {
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
 
+  const filterControls = (
+    <>
+      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Title, SKU or barcode" />
+      <SelectFilter
+        label="Status"
+        allLabel="All statuses"
+        value={filters.status}
+        onChange={(status) => url.set({ status })}
+        options={[
+          { value: "active", label: "Active" },
+          { value: "inactive", label: "Inactive (no offers)" },
+          { value: "hidden", label: "Hidden by admin" },
+          { value: "merged", label: "Merged" },
+        ]}
+      />
+      <SelectFilter
+        label="Vendor"
+        allLabel="All vendors"
+        value={filters.provider_id}
+        onChange={(vendor) => url.set({ vendor })}
+        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+      />
+    </>
+  );
+
   return (
     <div>
       <PageHeader title="Products" description="The merged catalog: one product, offers from one or more vendors." />
-      <FilterBar>
-        <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Title, SKU or barcode" />
-        <SelectFilter
-          label="Status"
-          allLabel="All statuses"
-          value={filters.status}
-          onChange={(status) => url.set({ status })}
-          options={[
-            { value: "active", label: "Active" },
-            { value: "inactive", label: "Inactive (no offers)" },
-            { value: "hidden", label: "Hidden by admin" },
-            { value: "merged", label: "Merged" },
-          ]}
-        />
-        <SelectFilter
-          label="Vendor"
-          allLabel="All vendors"
-          value={filters.provider_id}
-          onChange={(vendor) => url.set({ vendor })}
-          options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
-        />
-      </FilterBar>
       {error ? (
-        <QueryError error={error} onRetry={() => refetch()} />
-      ) : (
         <>
-          <ServerTable
-            columns={columns}
-            rows={data?.items}
-            rowKey={(p) => p.id}
-            rowHref={(p) => `${portalHref("/catalog/products")}/${p.id}`}
-            isLoading={isLoading || isFetching}
-            empty="No products match."
-          />
-          <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
+          <FilterBar>{filterControls}</FilterBar>
+          <QueryError error={error} onRetry={() => refetch()} />
         </>
+      ) : (
+        <DataTable
+          persistKey="products"
+          toolbar={filterControls}
+          columns={columns}
+          data={data?.items}
+          getRowId={(p) => p.id}
+          rowHref={(p) => `${portalHref("/catalog/products")}/${p.id}`}
+          emptyMessage="No products match."
+          isLoading={isLoading}
+          isFetching={isFetching}
+          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
     </div>
   );

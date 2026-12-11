@@ -4,11 +4,10 @@ import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MailPlus, UserPlus } from "lucide-react";
 
-import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
+import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -181,6 +180,13 @@ export function UsersView() {
     { key: "status", header: "Status", cell: (u) => <StatusBadge status={u.is_active ? "active" : "inactive"} /> },
     { key: "joined", header: "Joined", cell: (u) => <span className="text-ink-muted">{formatDateTime(u.created_at)}</span> },
   ];
+  const filterControls = (
+    <>
+      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Name or email" />
+      <SelectFilter label="Role" allLabel="All roles" value={filters.role} onChange={(role) => url.set({ role })} options={(roles.data ?? []).map((r) => ({ value: r.name, label: r.name }))} />
+    </>
+  );
+
   return (
     <div>
       <PageHeader
@@ -194,17 +200,21 @@ export function UsersView() {
           )
         }
       />
-      <FilterBar>
-        <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Name or email" />
-        <SelectFilter label="Role" allLabel="All roles" value={filters.role} onChange={(role) => url.set({ role })} options={(roles.data ?? []).map((r) => ({ value: r.name, label: r.name }))} />
-      </FilterBar>
       {users.error ? (
         <QueryError error={users.error} onRetry={() => users.refetch()} />
       ) : (
-        <>
-          <ServerTable columns={columns} rows={users.data?.items} rowKey={(u) => u.id} onRowClick={setOpen} isLoading={users.isLoading || users.isFetching} empty="No users match." />
-          <Pager total={users.data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
-        </>
+        <DataTable
+          persistKey="users"
+          toolbar={filterControls}
+          columns={columns}
+          data={users.data?.items}
+          getRowId={(u) => u.id}
+          onRowClick={setOpen}
+          emptyMessage="No users match."
+          isLoading={users.isLoading}
+          isFetching={users.isFetching}
+          pagination={{ total: users.data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
       {inviting && roles.data && <InviteDialog roles={roles.data} onClose={() => setInviting(false)} />}
       {open && roles.data && <UserSheet key={open.id} user={open} roles={roles.data} onClose={() => setOpen(null)} />}

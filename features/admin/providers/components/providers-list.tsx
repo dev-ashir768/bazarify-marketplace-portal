@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { Segmented } from "@/components/shared/segmented";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { portalHref } from "@/config/routes";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -81,13 +81,14 @@ export function ProvidersList() {
       {providers.error ? (
         <QueryError error={providers.error} onRetry={() => providers.refetch()} />
       ) : (
-        <ServerTable
+        <DataTable
+          persistKey="providers"
           columns={columns}
-          rows={rows}
-          rowKey={(p) => p.id}
+          data={rows}
+          getRowId={(p) => p.id}
           rowHref={(p) => `${portalHref("/providers")}/${p.id}`}
+          emptyMessage="No vendors yet. Import one from the vendor directory."
           isLoading={providers.isLoading}
-          empty="No vendors yet. Import one from the vendor directory."
         />
       )}
     </div>

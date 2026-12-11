@@ -7,7 +7,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "rec
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { Segmented } from "@/components/shared/segmented";
-import { ServerTable } from "@/components/shared/server-table";
+import { DataTable } from "@/components/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -129,18 +129,20 @@ function Products({ days }: { days: number }) {
             <CardDescription>Products with 20+ views</CardDescription>
           </CardHeader>
           <CardContent>
-            <ServerTable
+            <DataTable
+              persistKey="analytics"
+              compact
               columns={[
                 { key: "t", header: "Product", cell: (r) => <span className="line-clamp-1">{r.title}</span> },
                 { key: "v", header: "Views", align: "right", cell: (r) => formatNumber(r.views) },
                 { key: "c", header: "Carts", align: "right", cell: (r) => formatNumber(r.carts) },
                 { key: "p", header: "Rate", align: "right", cell: (r) => `${r.conversion_pct}%` },
               ]}
-              rows={data?.best_view_to_cart}
-              rowKey={(r) => r.id}
+              data={data?.best_view_to_cart}
+              getRowId={(r) => r.id}
               rowHref={(r) => `${portalHref("/catalog/products")}/${r.id}`}
+              emptyMessage="Not enough views yet."
               isLoading={!data}
-              empty="Not enough views yet."
             />
           </CardContent>
         </Card>
@@ -149,16 +151,18 @@ function Products({ days }: { days: number }) {
             <CardTitle className="text-base">Popular categories</CardTitle>
           </CardHeader>
           <CardContent>
-            <ServerTable
+            <DataTable
+              persistKey="analytics-2"
+              compact
               columns={[
                 { key: "c", header: "Category", cell: (r) => humanize(r.category) },
                 { key: "v", header: "Views", align: "right", cell: (r) => formatNumber(r.views) },
                 { key: "k", header: "Carts", align: "right", cell: (r) => formatNumber(r.carts) },
               ]}
-              rows={data?.popular_categories}
-              rowKey={(r) => r.category}
+              data={data?.popular_categories}
+              getRowId={(r) => r.category}
+              emptyMessage="No data in this period."
               isLoading={!data}
-              empty="No data in this period."
             />
           </CardContent>
         </Card>
@@ -182,16 +186,18 @@ function Search({ days }: { days: number }) {
             <CardTitle className="text-base">Top searches</CardTitle>
           </CardHeader>
           <CardContent>
-            <ServerTable
+            <DataTable
+              persistKey="analytics-3"
+              compact
               columns={[
                 { key: "q", header: "Query", cell: (r) => r.query },
                 { key: "n", header: "Searches", align: "right", cell: (r) => formatNumber(r.searches) },
                 { key: "a", header: "Avg results", align: "right", cell: (r) => r.avg_results },
               ]}
-              rows={data?.top_queries}
-              rowKey={(r) => r.query}
+              data={data?.top_queries}
+              getRowId={(r) => r.query}
+              emptyMessage="No searches in this period."
               isLoading={!data}
-              empty="No searches in this period."
             />
           </CardContent>
         </Card>
@@ -201,15 +207,17 @@ function Search({ days }: { days: number }) {
             <CardDescription>Missing products or wording to fix (synonyms, categories).</CardDescription>
           </CardHeader>
           <CardContent>
-            <ServerTable
+            <DataTable
+              persistKey="analytics-4"
+              compact
               columns={[
                 { key: "q", header: "Query", cell: (r) => r.query },
                 { key: "n", header: "Searches", align: "right", cell: (r) => formatNumber(r.searches) },
               ]}
-              rows={data?.zero_result_queries}
-              rowKey={(r) => r.query}
+              data={data?.zero_result_queries}
+              getRowId={(r) => r.query}
+              emptyMessage="None. Every search found something."
               isLoading={!data}
-              empty="None. Every search found something."
             />
           </CardContent>
         </Card>
@@ -273,7 +281,9 @@ function CatalogHealth({ days }: { days: number }) {
           <CardDescription>Success rate and speed per vendor in the period</CardDescription>
         </CardHeader>
         <CardContent>
-          <ServerTable
+          <DataTable
+            persistKey="analytics-5"
+            compact
             columns={[
               { key: "n", header: "Vendor", cell: (r) => r.name },
               { key: "j", header: "Jobs", align: "right", cell: (r) => formatNumber(r.jobs) },
@@ -282,11 +292,11 @@ function CatalogHealth({ days }: { days: number }) {
               { key: "l", header: "Last full sync", cell: (r) => <span className="text-ink-muted">{timeAgo(r.last_full_sync_at)}</span> },
               { key: "e", header: "Last error", cell: (r) => <span className="line-clamp-1 text-xs text-sale">{r.last_error ?? ""}</span> },
             ]}
-            rows={sync.data}
-            rowKey={(r) => r.provider_id}
+            data={sync.data}
+            getRowId={(r) => r.provider_id}
             rowHref={(r) => `${portalHref("/providers")}/${r.provider_id}`}
+            emptyMessage="No vendors."
             isLoading={sync.isLoading}
-            empty="No vendors."
           />
         </CardContent>
       </Card>

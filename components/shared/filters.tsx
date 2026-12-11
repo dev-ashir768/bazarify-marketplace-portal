@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const control =
-  "h-9 rounded-lg border border-border bg-background px-3 text-sm text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20";
+import { FloatingSelect } from "./floating-select";
+import { FieldShell, outlinedControlClass } from "./outlined-field";
 
-/** Search box that reports its value after the user stops typing (300 ms). */
+/** Search box (floating label) that reports its value after the user stops typing (300 ms). */
 export function SearchFilter({
   value,
   onChange,
@@ -27,26 +27,33 @@ export function SearchFilter({
     }, 300);
     return () => clearTimeout(t);
   }, [text, value, onChange]);
+  const id = `search-${placeholder.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <div className={cn("relative w-full sm:w-72", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+    <FieldShell label={placeholder} name={id} className={cn("w-full sm:w-72", className)}>
       <input
+        id={id}
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className={cn(control, "w-full pl-9", text && "pr-8")}
+        placeholder=" "
+        autoComplete="off"
+        className={cn(outlinedControlClass, "[&::-webkit-search-cancel-button]:hidden", text && "pr-10")}
       />
       {text && (
-        <button type="button" aria-label="Clear search" onClick={() => setText("")} className="absolute top-1/2 right-2 -translate-y-1/2 text-ink-muted hover:text-ink">
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => setText("")}
+          className="absolute top-[calc(50%+4px)] right-3 z-10 -translate-y-1/2 rounded-md p-1 text-ink-muted hover:bg-surface hover:text-sale"
+        >
           <X className="size-4" />
         </button>
       )}
-    </div>
+    </FieldShell>
   );
 }
 
+/** Floating-label dropdown filter; clearing it means "all". */
 export function SelectFilter({
   value,
   onChange,
@@ -63,19 +70,16 @@ export function SelectFilter({
   className?: string;
 }) {
   return (
-    <select
-      aria-label={label}
+    <FloatingSelect
+      label={label}
+      name={`filter-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+      options={options}
       value={value ?? ""}
-      onChange={(e) => onChange(e.target.value || undefined)}
-      className={cn(control, "pr-8", className)}
-    >
-      <option value="">{allLabel}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      placeholder={allLabel}
+      portalMenu
+      className={cn("w-full sm:w-56", className)}
+    />
   );
 }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Trash2 } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
@@ -181,22 +182,14 @@ function BannerDialog({
                   : PLACEMENTS.find((p) => p.value === slot)?.hint)}
             </p>
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="b-placement">Where on the home page</Label>
-            <select
-              id="b-placement"
-              name="placement"
-              value={slot}
-              onChange={(e) => setSlot(e.target.value as BannerPlacement)}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
-            >
-              {PLACEMENTS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FloatingSelect
+            label="Where on the home page"
+            name="placement"
+            value={slot}
+            onChange={(v) => v && setSlot(v as BannerPlacement)}
+            options={PLACEMENTS.map((p) => ({ value: p.value, label: p.label }))}
+            isClearable={false}
+          />
           <div className="grid gap-1.5">
             <Label htmlFor="b-title">Name (only shown here)</Label>
             <Input id="b-title" name="title" defaultValue={banner?.title ?? ""} required maxLength={120} />

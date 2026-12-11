@@ -2,9 +2,8 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
@@ -52,16 +51,16 @@ export function SyncJobsTable({
   ];
   if (error) return <QueryError error={error} onRetry={() => refetch()} />;
   return (
-    <>
-      <ServerTable
-        columns={columns}
-        rows={data?.items}
-        rowKey={(j) => j.id}
-        onRowClick={(j) => onOpen(j.id)}
-        isLoading={isLoading || isFetching}
-        empty="No sync jobs yet."
-      />
-      <Pager total={data?.total} limit={limit} offset={offset} onOffset={onOffset} />
-    </>
+    <DataTable
+      persistKey="sync-jobs"
+      columns={columns}
+      data={data?.items}
+      getRowId={(j) => j.id}
+      onRowClick={(j) => onOpen(j.id)}
+      emptyMessage="No sync jobs yet."
+      isLoading={isLoading}
+      isFetching={isFetching}
+      pagination={{ total: data?.total, limit: limit, offset: offset, onOffset: onOffset }}
+    />
   );
 }

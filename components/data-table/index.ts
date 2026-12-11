@@ -12,3 +12,5 @@ export {
   createDefaultDataTableUiState,
   useDataTableStore,
 } from "./data-table-store";
+export type { Column } from "./simple-columns";
+export type { ServerPagination } from "./data-table-pagination";

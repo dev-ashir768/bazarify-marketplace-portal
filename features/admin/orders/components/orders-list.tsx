@@ -4,9 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { portalHref } from "@/config/routes";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -61,40 +60,47 @@ export function OrdersList() {
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
 
+  const filterControls = (
+    <>
+      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Order number, phone or name" />
+      <SelectFilter
+        label="Status"
+        allLabel="All statuses"
+        value={filters.status}
+        onChange={(status) => url.set({ status })}
+        options={STATUSES.map((s) => ({ value: s, label: humanize(s) }))}
+      />
+      <SelectFilter
+        label="Vendor"
+        allLabel="All vendors"
+        value={filters.provider_id}
+        onChange={(vendor) => url.set({ vendor })}
+        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+      />
+    </>
+  );
+
   return (
     <div>
       <PageHeader title="Orders" description="Every checkout, split into one order per vendor (cash on delivery)." />
-      <FilterBar>
-        <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Order number, phone or name" />
-        <SelectFilter
-          label="Status"
-          allLabel="All statuses"
-          value={filters.status}
-          onChange={(status) => url.set({ status })}
-          options={STATUSES.map((s) => ({ value: s, label: humanize(s) }))}
-        />
-        <SelectFilter
-          label="Vendor"
-          allLabel="All vendors"
-          value={filters.provider_id}
-          onChange={(vendor) => url.set({ vendor })}
-          options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
-        />
-      </FilterBar>
       {error ? (
-        <QueryError error={error} onRetry={() => refetch()} />
-      ) : (
         <>
-          <ServerTable
-            columns={columns}
-            rows={data?.items}
-            rowKey={(o) => o.id}
-            rowHref={(o) => `${portalHref("/orders")}/${o.id}`}
-            isLoading={isLoading || isFetching}
-            empty={filters.q || filters.status || filters.provider_id ? "No orders match these filters." : "No orders yet."}
-          />
-          <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
+          <FilterBar>{filterControls}</FilterBar>
+          <QueryError error={error} onRetry={() => refetch()} />
         </>
+      ) : (
+        <DataTable
+          persistKey="orders"
+          toolbar={filterControls}
+          columns={columns}
+          data={data?.items}
+          getRowId={(o) => o.id}
+          rowHref={(o) => `${portalHref("/orders")}/${o.id}`}
+          emptyMessage={filters.q || filters.status || filters.provider_id ? "No orders match these filters." : "No orders yet."}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -68,17 +69,13 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
             <Input id="r-desc" name="description" defaultValue={rule?.description ?? ""} maxLength={500} />
           </div>
           {!rule && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="r-cat">Applies to</Label>
-              <select id="r-cat" name="category_id" className="h-9 rounded-lg border border-border bg-background px-3 text-sm">
-                <option value="">Default (all categories)</option>
-                {categories.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.path.split("/").join(" › ")}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FloatingSelect
+              label="Applies to"
+              name="category_id"
+              defaultValue=""
+              options={(categories.data ?? []).map((c) => ({ value: c.id, label: c.path.split("/").join(" › ") }))}
+              placeholder="Default (all categories)"
+            />
           )}
           {rule && rule.scope_key !== "default" && (
             <div className="flex items-center gap-2">

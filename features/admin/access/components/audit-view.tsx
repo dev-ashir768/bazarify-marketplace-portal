@@ -5,9 +5,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -76,37 +75,51 @@ export function AuditView() {
     queryFn: () => listAuditLogs(filters),
     placeholderData: keepPreviousData,
   });
+  const filterControls = (
+    <>
+      <SelectFilter
+        label="Resource"
+        allLabel="All resources"
+        value={filters.resource_type}
+        onChange={(resource) => url.set({ resource })}
+        options={RESOURCES.map((r) => ({ value: r, label: r }))}
+      />
+      <SearchFilter value={filters.resource_id} onChange={(id) => url.set({ id })} placeholder="Resource id" />
+      <SelectFilter
+        label="Since"
+        allLabel="Any time"
+        value={filters.since}
+        onChange={(since) => url.set({ since })}
+        options={[
+          { value: daysAgo(1), label: "Last 24 hours" },
+          { value: daysAgo(7), label: "Last 7 days" },
+          { value: daysAgo(30), label: "Last 30 days" },
+        ]}
+      />
+    </>
+  );
+
   return (
     <div>
       <PageHeader title="Audit log" description="Every change made in the portal: who, what, when and the result. Secrets are masked." />
-      <FilterBar>
-        <SelectFilter
-          label="Resource"
-          allLabel="All resources"
-          value={filters.resource_type}
-          onChange={(resource) => url.set({ resource })}
-          options={RESOURCES.map((r) => ({ value: r, label: r }))}
-        />
-        <SearchFilter value={filters.resource_id} onChange={(id) => url.set({ id })} placeholder="Resource id" />
-        <SelectFilter
-          label="Since"
-          allLabel="Any time"
-          value={filters.since}
-          onChange={(since) => url.set({ since })}
-          options={[
-            { value: daysAgo(1), label: "Last 24 hours" },
-            { value: daysAgo(7), label: "Last 7 days" },
-            { value: daysAgo(30), label: "Last 30 days" },
-          ]}
-        />
-      </FilterBar>
       {error ? (
-        <QueryError error={error} onRetry={() => refetch()} />
-      ) : (
         <>
-          <ServerTable columns={columns} rows={data?.items} rowKey={(l) => String(l.id)} onRowClick={setOpen} isLoading={isLoading || isFetching} empty="No changes recorded." />
-          <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
+          <FilterBar>{filterControls}</FilterBar>
+          <QueryError error={error} onRetry={() => refetch()} />
         </>
+      ) : (
+        <DataTable
+          persistKey="audit-log"
+          toolbar={filterControls}
+          columns={columns}
+          data={data?.items}
+          getRowId={(l) => String(l.id)}
+          onRowClick={setOpen}
+          emptyMessage="No changes recorded."
+          isLoading={isLoading}
+          isFetching={isFetching}
+          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
       {open && (
         <Sheet open onOpenChange={(o) => !o && setOpen(null)}>

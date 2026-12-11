@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -20,7 +21,6 @@ import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
 import { createMenu, deleteMenu, listMenus, listPermissions, reorderMenus, updateMenu, type Menu } from "@/services/access.service";
 
-const selectClass = "h-9 rounded-lg border border-border bg-background px-3 text-sm";
 
 function flatten(nodes: Menu[], depth = 0): { node: Menu; depth: number }[] {
   return nodes.flatMap((n) => [{ node: n, depth }, ...flatten(n.children ?? [], depth + 1)]);
@@ -90,27 +90,20 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
             </div>
             <a href="https://lucide.dev/icons" target="_blank" rel="noreferrer" className="text-xs text-brand">Browse icons</a>
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="m-perm">Visible with permission</Label>
-            <select id="m-perm" name="permission_code" defaultValue={menu?.permission_code ?? ""} className={selectClass}>
-              <option value="">Everyone in the portal</option>
-              {permissions.data?.map((p) => (
-                <option key={p.code} value={p.code}>{p.code}</option>
-              ))}
-            </select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="m-parent">Inside</Label>
-            <select id="m-parent" name="parent_id" defaultValue={(menu ? findParent(all, menu.id) : parentId) ?? ""} className={selectClass}>
-              <option value="">Top level</option>
-              {parents.map(({ node, depth }) => (
-                <option key={node.id} value={node.id}>
-                  {"— ".repeat(depth)}
-                  {node.title}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FloatingSelect
+            label="Visible with permission"
+            name="permission_code"
+            defaultValue={menu?.permission_code ?? ""}
+            options={(permissions.data ?? []).map((p) => ({ value: p.code, label: p.code }))}
+            placeholder="Everyone in the portal"
+          />
+          <FloatingSelect
+            label="Inside"
+            name="parent_id"
+            defaultValue={(menu ? findParent(all, menu.id) : parentId) ?? ""}
+            options={parents.map(({ node, depth }) => ({ value: node.id, label: `${"— ".repeat(depth)}${node.title}` }))}
+            placeholder="Top level"
+          />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>

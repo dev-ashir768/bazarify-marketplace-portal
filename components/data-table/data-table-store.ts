@@ -53,7 +53,7 @@ export function createDefaultDataTableUiState(
     columnOrder,
     columnSizing: {},
     sorting: [],
-    pagination: { pageIndex: 0, pageSize: 10 },
+    pagination: { pageIndex: 0, pageSize: 20 },
     globalFilter: "",
   };
 }

@@ -5,7 +5,7 @@ import { DatabaseBackup, Download } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -72,12 +72,13 @@ export function BackupsView() {
       {error ? (
         <QueryError error={error} onRetry={() => refetch()} />
       ) : (
-        <ServerTable
+        <DataTable
+          persistKey="backups"
           columns={columns}
-          rows={data?.backups}
-          rowKey={(b) => b.name}
+          data={data?.backups}
+          getRowId={(b) => b.name}
+          emptyMessage="No backups yet. On the server they run daily; locally there is no backup service."
           isLoading={isLoading}
-          empty="No backups yet. On the server they run daily; locally there is no backup service."
         />
       )}
     </div>

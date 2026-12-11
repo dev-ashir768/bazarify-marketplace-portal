@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye, EyeOff, Images, Lock, LockOpen } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,7 +55,6 @@ function categoryOptions(items: { id: string; name: string; parent_id: string | 
   return items.map((c) => ({ id: c.id, label: label(c.id) })).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const selectClass = "h-9 w-full rounded-lg border border-border bg-background px-3 text-sm";
 
 function useSave(id: string) {
   const qc = useQueryClient();
@@ -127,28 +127,24 @@ function EditCard({ p }: { p: AdminProductDetail }) {
               <Label htmlFor="title">Title</Label>
               <Input id="title" name="title" defaultValue={p.title} required maxLength={300} />
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="brand_id">Brand</Label>
-              <select id="brand_id" name="brand_id" defaultValue={p.brand?.id ?? ""} className={selectClass}>
-                <option value="">No brand</option>
-                {brands.data?.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="category_id">Category</Label>
-              <select id="category_id" name="category_id" defaultValue={p.category?.id ?? ""} className={selectClass}>
-                <option value="">No category</option>
-                {categoryOptions(categories.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FloatingSelect
+              label="Brand"
+              name="brand_id"
+              defaultValue={p.brand?.id ?? ""}
+              options={(brands.data ?? []).map((b) => ({ value: b.id, label: b.name }))}
+              placeholder="No brand"
+              isDisabled={!canManage}
+              className="self-end"
+            />
+            <FloatingSelect
+              label="Category"
+              name="category_id"
+              defaultValue={p.category?.id ?? ""}
+              options={categoryOptions(categories.data ?? []).map((c) => ({ value: c.id, label: c.label }))}
+              placeholder="No category"
+              isDisabled={!canManage}
+              className="self-end"
+            />
             <div className="grid gap-1.5">
               <Label htmlFor="weight_grams">Weight (grams)</Label>
               <Input id="weight_grams" name="weight_grams" type="number" min={0} defaultValue={p.weight_grams ?? ""} />
@@ -288,7 +284,15 @@ export function ProductDetail({ id }: { id: string }) {
       <div>
         <h2 className="mb-1 text-base font-semibold">Vendor offers</h2>
         <p className="mb-3 text-sm text-ink-muted">Click an offer for its price and stock history.</p>
-        <ServerTable columns={offerColumns} rows={p.offers} rowKey={(o) => o.id} onRowClick={setOffer} empty="No offers." />
+        <DataTable
+          persistKey="product-offers"
+          compact
+          columns={offerColumns}
+          data={p.offers}
+          getRowId={(o) => o.id}
+          onRowClick={setOffer}
+          emptyMessage="No offers."
+        />
       </div>
       <OfferHistorySheet offer={offer} onOpenChange={(o) => !o && setOffer(null)} />
     </div>

@@ -5,9 +5,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { Button } from "@/components/ui/button";
@@ -128,37 +127,51 @@ export function StoresView() {
     placeholderData: keepPreviousData,
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
+  const filterControls = (
+    <>
+      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Store name" />
+      <SelectFilter
+        label="Status"
+        allLabel="All statuses"
+        value={filters.status}
+        onChange={(status) => url.set({ status })}
+        options={[
+          { value: "active", label: "Active" },
+          { value: "hidden", label: "Hidden by admin" },
+          { value: "closed", label: "Closed by vendor" },
+        ]}
+      />
+      <SelectFilter
+        label="Vendor"
+        allLabel="All vendors"
+        value={filters.provider_id}
+        onChange={(vendor) => url.set({ vendor })}
+        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+      />
+    </>
+  );
+
   return (
     <div>
       <PageHeader title="Stores" description="Sellers' storefronts inside vendors (shown as “sold by”). Hiding a store takes its products off the site." />
-      <FilterBar>
-        <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Store name" />
-        <SelectFilter
-          label="Status"
-          allLabel="All statuses"
-          value={filters.status}
-          onChange={(status) => url.set({ status })}
-          options={[
-            { value: "active", label: "Active" },
-            { value: "hidden", label: "Hidden by admin" },
-            { value: "closed", label: "Closed by vendor" },
-          ]}
-        />
-        <SelectFilter
-          label="Vendor"
-          allLabel="All vendors"
-          value={filters.provider_id}
-          onChange={(vendor) => url.set({ vendor })}
-          options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
-        />
-      </FilterBar>
       {error ? (
-        <QueryError error={error} onRetry={() => refetch()} />
-      ) : (
         <>
-          <ServerTable columns={columns} rows={data?.items} rowKey={(s) => s.id} onRowClick={setOpen} isLoading={isLoading || isFetching} empty="No stores." />
-          <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
+          <FilterBar>{filterControls}</FilterBar>
+          <QueryError error={error} onRetry={() => refetch()} />
         </>
+      ) : (
+        <DataTable
+          persistKey="stores"
+          toolbar={filterControls}
+          columns={columns}
+          data={data?.items}
+          getRowId={(s) => s.id}
+          onRowClick={setOpen}
+          emptyMessage="No stores."
+          isLoading={isLoading}
+          isFetching={isFetching}
+          pagination={{ total: data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
       {open && <StoreSheet store={open} onClose={() => setOpen(null)} />}
     </div>

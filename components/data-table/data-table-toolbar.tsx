@@ -15,11 +15,22 @@ import { useTableContext } from "./data-table-features";
 import { exportRowsToCsv } from "./export-csv";
 
 type DataTableToolbarProps = {
+  /** The table's own filters (API-side); replaces the quick search. */
+  filters?: React.ReactNode;
+  showSearch?: boolean;
   searchPlaceholder?: string;
   exportFilename?: string;
 };
 
+function columnTitle(column: { id: string; columnDef: { header?: unknown; meta?: unknown } }) {
+  const meta = column.columnDef.meta as { title?: string } | undefined;
+  if (meta?.title) return meta.title;
+  return typeof column.columnDef.header === "string" ? column.columnDef.header : column.id;
+}
+
 export function DataTableToolbar({
+  filters,
+  showSearch = true,
   searchPlaceholder = "Search…",
   exportFilename = "export",
 }: DataTableToolbarProps) {
@@ -35,10 +46,7 @@ export function DataTableToolbar({
       .filter((column) => column.id !== "select")
       .map((column) => ({
         id: column.id,
-        header:
-          typeof column.columnDef.header === "string"
-            ? column.columnDef.header
-            : column.id,
+        header: columnTitle(column),
         getValue: (row: (typeof rows)[number]) => {
           const found = table
             .getCoreRowModel()
@@ -56,6 +64,11 @@ export function DataTableToolbar({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {filters ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">{filters}</div>
+      ) : !showSearch ? (
+        <div />
+      ) : (
       <div className="relative w-full max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
         <Input
@@ -75,8 +88,9 @@ export function DataTableToolbar({
           </button>
         ) : null}
       </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 self-end sm:self-auto">
         {selectedCount > 0 ? (
           <p className="text-xs font-medium text-ink-muted">
             {selectedCount} selected
@@ -116,11 +130,7 @@ export function DataTableToolbar({
                         column.toggleVisibility(checked === true)
                       }
                     />
-                    <span className="capitalize">
-                      {typeof column.columnDef.header === "string"
-                        ? column.columnDef.header
-                        : column.id}
-                    </span>
+                    <span className="capitalize">{columnTitle(column)}</span>
                   </label>
                 ))}
             </div>

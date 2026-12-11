@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,6 @@ export const CANCEL_REASONS: CancelReason[] = [
   "other",
 ];
 const MANUAL_STATES: VendorOrderState[] = ["submitted", "confirmed", "shipped", "delivered", "returned", "cancelled"];
-const selectClass = "h-9 w-full rounded-lg border border-border bg-background px-3 text-sm";
 
 export function CancelDialog({
   part,
@@ -49,14 +49,14 @@ export function CancelDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <Label htmlFor="cancel-reason">Reason</Label>
-          <select id="cancel-reason" className={selectClass} value={reason} onChange={(e) => setReason(e.target.value as CancelReason)}>
-            {CANCEL_REASONS.map((r) => (
-              <option key={r} value={r}>
-                {humanize(r)}
-              </option>
-            ))}
-          </select>
+          <FloatingSelect
+            label="Reason"
+            name="cancel-reason"
+            value={reason}
+            onChange={(v) => v && setReason(v as CancelReason)}
+            options={CANCEL_REASONS.map((r) => ({ value: r, label: humanize(r) }))}
+            isClearable={false}
+          />
           <Label htmlFor="cancel-note">Note (optional)</Label>
           <Textarea id="cancel-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
@@ -97,24 +97,24 @@ export function StateDialog({
           <DialogDescription>For vendors whose API doesn&apos;t report status. Recorded in the history with your name.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <Label htmlFor="state">New status</Label>
-          <select id="state" className={selectClass} value={state} onChange={(e) => setState(e.target.value as VendorOrderState)}>
-            {MANUAL_STATES.map((s) => (
-              <option key={s} value={s}>
-                {humanize(s)}
-              </option>
-            ))}
-          </select>
+          <FloatingSelect
+            label="New status"
+            name="state"
+            value={state}
+            onChange={(v) => v && setState(v as VendorOrderState)}
+            options={MANUAL_STATES.map((s) => ({ value: s, label: humanize(s) }))}
+            isClearable={false}
+          />
           {closing && (
             <>
-              <Label htmlFor="state-reason">Reason</Label>
-              <select id="state-reason" className={selectClass} value={reason} onChange={(e) => setReason(e.target.value as CancelReason)}>
-                {CANCEL_REASONS.map((r) => (
-                  <option key={r} value={r}>
-                    {humanize(r)}
-                  </option>
-                ))}
-              </select>
+              <FloatingSelect
+                label="Reason"
+                name="state-reason"
+                value={reason}
+                onChange={(v) => v && setReason(v as CancelReason)}
+                options={CANCEL_REASONS.map((r) => ({ value: r, label: humanize(r) }))}
+                isClearable={false}
+              />
             </>
           )}
           <Label htmlFor="tracking">Tracking number</Label>

@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable } from "@/components/shared/server-table";
+import { DataTable } from "@/components/data-table";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,15 +111,17 @@ export function HealthView() {
           <Card className={card}>
             <CardHeader className="pb-2"><CardTitle className="text-base">Database · {mb(db?.size_bytes)}</CardTitle></CardHeader>
             <CardContent>
-              <ServerTable
+              <DataTable
+                persistKey="health"
+                compact
                 columns={[
                   { key: "t", header: "Largest tables", cell: (r) => <code className="text-xs">{r.table}</code> },
                   { key: "r", header: "Rows", align: "right", cell: (r) => formatNumber(r.rows) },
                   { key: "b", header: "Size", align: "right", cell: (r) => mb(r.bytes) },
                 ]}
-                rows={db?.largest_tables}
-                rowKey={(r) => r.table}
-                empty={db?.error ? `Unavailable (${db.error})` : "—"}
+                data={db?.largest_tables}
+                getRowId={(r) => r.table}
+                emptyMessage={db?.error ? `Unavailable (${db.error})` : "—"}
               />
             </CardContent>
           </Card>
@@ -129,7 +131,9 @@ export function HealthView() {
         <CardHeader className="pb-2"><CardTitle className="text-base">Data retention</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {retention.data?.problems.map((p) => <p key={p} className="rounded-md bg-sale-soft p-2 text-sm text-sale">{p}</p>)}
-          <ServerTable
+          <DataTable
+            persistKey="health-2"
+            compact
             columns={[
               { key: "t", header: "Table", cell: (p) => <code className="text-xs">{p.table}</code> },
               { key: "p", header: "Policy", cell: (p) => p.policy },
@@ -137,8 +141,8 @@ export function HealthView() {
               { key: "o", header: "Oldest", cell: (p) => <span className="text-ink-muted">{timeAgo(p.oldest)}</span> },
               { key: "s", header: "Setting", cell: (p) => <code className="text-xs text-ink-muted">{p.setting}</code> },
             ]}
-            rows={retention.data?.policies}
-            rowKey={(p) => p.table}
+            data={retention.data?.policies}
+            getRowId={(p) => p.table}
             isLoading={retention.isLoading}
           />
           <p className="text-xs text-ink-muted">Change with the RETENTION_*_DAYS settings on the server (0 = keep forever). Orders and reviews are never deleted.</p>

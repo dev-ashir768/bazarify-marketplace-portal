@@ -7,21 +7,25 @@ import {
   ChevronsRight,
 } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { formatNumber } from "@/lib/format";
 
 import { useTableContext } from "./data-table-features";
 
-const pageSizeOptions = [10, 20, 30, 50, 100] as const;
+const pageSizeOptions = [10, 20, 30, 50, 100].map((n) => ({ value: String(n), label: String(n) }));
 
-export function DataTablePagination() {
+/** The API pages the data: the footer moves `offset` instead of paging loaded rows. */
+export type ServerPagination = {
+  total: number | undefined;
+  limit: number;
+  offset: number;
+  onOffset: (offset: number) => void;
+};
+
+export function DataTablePagination({ server }: { server?: ServerPagination }) {
   const table = useTableContext();
+  if (server) return <ServerFooter {...server} />;
   const pageIndex = table.state.pagination.pageIndex;
   const pageSize = table.state.pagination.pageSize;
   const pageCount = Math.max(table.getPageCount(), 1);
@@ -37,30 +41,18 @@ export function DataTablePagination() {
       </p>
 
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 text-xs text-ink-muted">
-          <span id="rows-per-page-label">Rows per page</span>
-          <Select
-            value={String(pageSize)}
-            onValueChange={(value) => {
-              if (value != null) table.setPageSize(Number(value));
-            }}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-labelledby="rows-per-page-label"
-              className="h-9 w-[4.5rem] rounded-lg"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end" alignItemWithTrigger={false}>
-              {pageSizeOptions.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <FloatingSelect
+          label="Rows per page"
+          name="rows-per-page"
+          options={pageSizeOptions}
+          value={String(pageSize)}
+          onChange={(value) => value && table.setPageSize(Number(value))}
+          isClearable={false}
+          isSearchable={false}
+          menuPlacement="top"
+          portalMenu
+          className="w-36"
+        />
 
         <p className="text-xs font-medium text-ink">
           Page {pageIndex + 1} of {pageCount}
@@ -109,6 +101,42 @@ export function DataTablePagination() {
             disabled={!table.getCanNextPage()}
             aria-label="Last page"
           >
+            <ChevronsRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ServerFooter({ total, limit, offset, onOffset }: ServerPagination) {
+  const count = total ?? 0;
+  const page = Math.floor(offset / limit) + 1;
+  const pages = Math.max(1, Math.ceil(count / limit));
+  const go = (p: number) => onOffset(Math.min(Math.max(p, 1), pages) * limit - limit);
+  const nav = "size-8 rounded-lg";
+  return (
+    <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-ink-muted">
+        {count
+          ? `${formatNumber(offset + 1)}–${formatNumber(Math.min(offset + limit, count))} of ${formatNumber(count)}`
+          : "0 rows"}
+      </p>
+      <div className="flex items-center gap-4">
+        <p className="text-xs font-medium text-ink">
+          Page {page} of {pages}
+        </p>
+        <div className="flex items-center gap-1">
+          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(1)} disabled={page <= 1} aria-label="First page">
+            <ChevronsLeft className="size-4" />
+          </Button>
+          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page">
+            <ChevronRight className="size-4" />
+          </Button>
+          <Button type="button" variant="outline" size="icon-sm" className={nav} onClick={() => go(pages)} disabled={page >= pages} aria-label="Last page">
             <ChevronsRight className="size-4" />
           </Button>
         </div>

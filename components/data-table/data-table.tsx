@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ColumnDef, RowData } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
+import type { RowData } from "@tanstack/react-table";
 
 import {
   TableBody,
@@ -13,32 +14,45 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-import {
-  dataTableFeatures,
-  useAppTable,
-} from "./data-table-features";
-import { DataTablePagination } from "./data-table-pagination";
+import { useAppTable } from "./data-table-features";
+import { DataTablePagination, type ServerPagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
 import { getPinningClassName, getPinningStyle } from "./pinning-styles";
+import { toColumnDefs, type AnyColumn, type Column } from "./simple-columns";
 import { usePersistedTableState } from "./use-persisted-table-state";
 
-type Features = typeof dataTableFeatures;
-// Columns hold mixed value types; TanStack needs `any` here (`unknown` breaks assignability).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyColumn<TData extends RowData> = ColumnDef<Features, TData, any>;
-
 type DataTableProps<TData extends RowData> = {
-  columns: AnyColumn<TData>[];
-  data: TData[];
+  /** The portal's compact column definitions (header + cell). */
+  columns?: Column<TData>[];
+  /** Raw TanStack column defs, for tables that need column filters or custom headers. */
+  columnDefs?: AnyColumn<TData>[];
+  data: TData[] | undefined;
   /** Unique key — enables Zustand + localStorage persistence for this table. */
   persistKey?: string;
   getRowId?: (row: TData, index: number) => string;
+  /**
+   * The API pages this table (limit/offset): the footer pages through the API instead of the
+   * loaded rows, and sorting/column filters are off (they would only apply to one page).
+   */
+  pagination?: ServerPagination;
+  /** Filters for this table, shown in the toolbar in place of the quick search. */
+  toolbar?: React.ReactNode;
   searchPlaceholder?: string;
   exportFilename?: string;
+  /** Small embedded table: no toolbar, no footer, every row shown. */
+  compact?: boolean;
+  /** Client-side page size when the table holds all rows itself. */
+  pageSize?: number;
+  onRowClick?: (row: TData) => void;
+  rowHref?: (row: TData) => string;
   isLoading?: boolean;
-  emptyMessage?: string;
+  /** Refetching with rows already shown: they dim instead of turning into skeletons. */
+  isFetching?: boolean;
+  emptyMessage?: React.ReactNode;
   className?: string;
 };
+
+const INTERACTIVE = "a,button,input,select,textarea,label,[role=checkbox],[role=switch],[data-no-row-click]";
 
 function getColumnIds<TData extends RowData>(
   columns: AnyColumn<TData>[],
@@ -55,26 +69,53 @@ function getColumnIds<TData extends RowData>(
 }
 
 export function DataTable<TData extends RowData>({
-  columns,
-  data,
+  columns: simpleColumns,
+  columnDefs,
+  data: dataProp,
   persistKey,
   getRowId,
+  pagination: server,
+  toolbar,
   searchPlaceholder,
   exportFilename,
+  compact = false,
+  pageSize = 20,
+  onRowClick,
+  rowHref,
   isLoading = false,
+  isFetching = false,
   emptyMessage = "No results found.",
   className,
 }: DataTableProps<TData>) {
+  const router = useRouter();
+  const serverMode = Boolean(server);
+  const columns = useMemo<AnyColumn<TData>[]>(
+    () => columnDefs ?? toColumnDefs(simpleColumns ?? [], { serverMode, compact }),
+    [columnDefs, simpleColumns, serverMode, compact],
+  );
+  const data = useMemo(() => dataProp ?? [], [dataProp]);
   const columnOrder = useMemo(() => getColumnIds(columns), [columns]);
   const persisted = usePersistedTableState(persistKey, columnOrder);
+
+  // Server paging: the page comes from offset/limit; client paging: from the persisted state.
+  const paginationState = server
+    ? { pageIndex: Math.floor(server.offset / server.limit), pageSize: server.limit }
+    : compact
+      ? { pageIndex: 0, pageSize: Math.max(data.length, 1) }
+      : persisted.enabled
+        ? persisted.state.pagination
+        : undefined;
 
   const table = useAppTable({
     data,
     columns,
     getRowId,
-    enableColumnResizing: true,
+    manualPagination: serverMode,
+    rowCount: server?.total ?? undefined,
+    manualSorting: serverMode,
+    enableColumnResizing: !compact,
     columnResizeMode: "onChange",
-    initialState: persisted.defaults,
+    initialState: { ...persisted.defaults, pagination: { pageIndex: 0, pageSize } },
     ...(persisted.enabled
       ? {
           state: {
@@ -84,7 +125,7 @@ export function DataTable<TData extends RowData>({
             columnOrder: persisted.state.columnOrder,
             columnSizing: persisted.state.columnSizing,
             sorting: persisted.state.sorting,
-            pagination: persisted.state.pagination,
+            pagination: paginationState ?? persisted.state.pagination,
             globalFilter: persisted.state.globalFilter,
           },
           onColumnPinningChange: persisted.handlers.onColumnPinningChange,
@@ -96,10 +137,12 @@ export function DataTable<TData extends RowData>({
           onPaginationChange: persisted.handlers.onPaginationChange,
           onGlobalFilterChange: persisted.handlers.onGlobalFilterChange,
         }
-      : {}),
+      : paginationState
+        ? { state: { pagination: paginationState } }
+        : {}),
     defaultColumn: {
-      enableSorting: true,
-      enableColumnFilter: true,
+      enableSorting: !serverMode,
+      enableColumnFilter: !serverMode,
       enableHiding: true,
       enableResizing: true,
       minSize: 80,
@@ -109,6 +152,13 @@ export function DataTable<TData extends RowData>({
 
   const rows = table.getRowModel().rows;
   const leafColumnCount = table.getVisibleLeafColumns().length;
+  const showSkeleton = isLoading && !dataProp?.length;
+  const rowAction = (row: TData) => {
+    const href = rowHref?.(row);
+    if (href) return () => router.push(href);
+    if (onRowClick) return () => onRowClick(row);
+    return undefined;
+  };
 
   return (
     <table.AppTable>
@@ -118,19 +168,23 @@ export function DataTable<TData extends RowData>({
           className,
         )}
       >
-        <div className="border-b border-border px-4 py-3">
-          <DataTableToolbar
-            searchPlaceholder={searchPlaceholder}
-            exportFilename={exportFilename}
-          />
-        </div>
+        {!compact && (
+          <div className="border-b border-border px-4 py-3">
+            <DataTableToolbar
+              filters={toolbar}
+              showSearch={!serverMode && !toolbar}
+              searchPlaceholder={searchPlaceholder}
+              exportFilename={exportFilename ?? persistKey}
+            />
+          </div>
+        )}
 
         {/* Single scroll container — nested overflow breaks sticky pinning. */}
         <div className="relative w-full overflow-x-auto">
           <table
             data-slot="table"
             className="w-full min-w-full caption-bottom border-collapse text-sm"
-            style={{ width: table.getTotalSize() }}
+            style={compact ? undefined : { width: table.getTotalSize() }}
           >
             <TableHeader className="bg-surface [&_tr]:border-b [&_tr]:border-border">
               {table.getHeaderGroups().map((headerGroup) => (
@@ -143,7 +197,7 @@ export function DataTable<TData extends RowData>({
                         "group/th relative h-11 border-b border-border px-3 py-0 text-ink",
                         getPinningClassName(header.column, { isHeader: true }),
                       )}
-                      style={getPinningStyle(header.column, { isHeader: true })}
+                      style={compact ? undefined : getPinningStyle(header.column, { isHeader: true })}
                     >
                       {header.isPlaceholder ? null : (
                         <table.FlexRender header={header} />
@@ -172,7 +226,7 @@ export function DataTable<TData extends RowData>({
             </TableHeader>
 
             <TableBody>
-              {isLoading ? (
+              {showSkeleton ? (
                 Array.from({ length: 6 }).map((_, index) => (
                   <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
                     {Array.from({ length: leafColumnCount }).map((__, columnIndex) => (
@@ -185,12 +239,26 @@ export function DataTable<TData extends RowData>({
               ) : rows.length ? (
                 rows.map((row) => {
                   const selected = row.getIsSelected();
+                  const action = rowAction(row.original);
 
                   return (
                     <TableRow
                       key={row.id}
                       data-state={selected ? "selected" : undefined}
-                      className="group hover:bg-surface/80 data-[state=selected]:bg-sidebar-accent/50"
+                      className={cn(
+                        "group hover:bg-surface/80 data-[state=selected]:bg-sidebar-accent/50",
+                        action && "cursor-pointer",
+                        isFetching && "opacity-60",
+                      )}
+                      onClick={
+                        action
+                          ? (event) => {
+                              // Buttons, links and toggles inside a cell do their own thing.
+                              if ((event.target as HTMLElement).closest(INTERACTIVE)) return;
+                              action();
+                            }
+                          : undefined
+                      }
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
@@ -203,7 +271,7 @@ export function DataTable<TData extends RowData>({
                             cell.column.getIsPinned() &&
                               "group-hover:bg-surface group-data-[state=selected]:bg-sidebar-accent",
                           )}
-                          style={getPinningStyle(cell.column)}
+                          style={compact ? undefined : getPinningStyle(cell.column)}
                         >
                           <table.FlexRender cell={cell} />
                         </TableCell>
@@ -225,7 +293,7 @@ export function DataTable<TData extends RowData>({
           </table>
         </div>
 
-        <DataTablePagination />
+        {!compact && <DataTablePagination server={server} />}
       </div>
     </table.AppTable>
   );

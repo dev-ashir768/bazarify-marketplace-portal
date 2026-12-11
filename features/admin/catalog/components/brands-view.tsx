@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitMerge, Pencil } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { SearchFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -24,7 +24,6 @@ import { RenameDialog } from "./rename-dialog";
 function MergeDialog({ brand, brands, onClose }: { brand: Brand; brands: Brand[]; onClose: () => void }) {
   const qc = useQueryClient();
   const [into, setInto] = useState("");
-  const [filter, setFilter] = useState("");
   const merge = useMutation({
     mutationFn: () => mergeBrand(brand.id, into),
     onSuccess: (target) => {
@@ -34,7 +33,8 @@ function MergeDialog({ brand, brands, onClose }: { brand: Brand; brands: Brand[]
     },
     onError: (e) => toast.add({ title: "Couldn't merge", description: toApiError(e).display, type: "error" }),
   });
-  const options = brands.filter((b) => b.id !== brand.id && b.name.toLowerCase().includes(filter.toLowerCase())).slice(0, 200);
+  // Type to search; every other brand is a possible target.
+  const options = brands.filter((b) => b.id !== brand.id).map((b) => ({ value: b.id, label: b.name }));
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -45,21 +45,16 @@ function MergeDialog({ brand, brands, onClose }: { brand: Brand; brands: Brand[]
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
-          <Label htmlFor="merge-filter">Merge into</Label>
-          <input
-            id="merge-filter"
-            placeholder="Filter brands…"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          <FloatingSelect
+            label="Merge into"
+            name="merge-into"
+            value={into}
+            onChange={(v) => setInto(v ?? "")}
+            options={options}
+            isSearchable
+            placeholder="Type a brand name…"
+            noOptionsText="No brand matches"
           />
-          <select size={8} value={into} onChange={(e) => setInto(e.target.value)} aria-label="Target brand" className="rounded-lg border border-border bg-background p-1 text-sm">
-            {options.map((b) => (
-              <option key={b.id} value={b.id} className="rounded px-2 py-1">
-                {b.name}
-              </option>
-            ))}
-          </select>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -129,7 +124,14 @@ export function BrandsView() {
       {error ? (
         <QueryError error={error} onRetry={() => refetch()} />
       ) : (
-        <ServerTable columns={columns} rows={rows.slice(0, 500)} rowKey={(b) => b.id} isLoading={isLoading} empty="No brands." />
+        <DataTable
+          persistKey="brands"
+          columns={columns}
+          data={rows.slice(0, 500)}
+          getRowId={(b) => b.id}
+          emptyMessage="No brands."
+          isLoading={isLoading}
+        />
       )}
       {rows.length > 500 && <p className="mt-2 text-xs text-ink-muted">Showing 500 of {rows.length}. Search to narrow down.</p>}
       {editing && (

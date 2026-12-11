@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Brain } from "lucide-react";
 
+import { FloatingSelect } from "@/components/shared/floating-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,21 +46,18 @@ function ConfigCard({ s }: { s: MLStatus }) {
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="grid gap-1.5">
-          <Label htmlFor="ml-model">Model</Label>
-          <select
-            id="ml-model"
+          <FloatingSelect
+            label="Model"
+            name="ml-model"
             value={modelId}
-            onChange={(e) => setModelId(e.target.value)}
-            disabled={!canManage}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
-          >
-            <option value="">No model</option>
-            {usable.map((m) => (
-              <option key={m.id} value={m.id}>
-                {formatDateTime(m.started_at)} · +{formatPercent(m.metrics?.improvement, 2)} vs baseline
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setModelId(v ?? "")}
+            isDisabled={!canManage}
+            placeholder="No model"
+            options={usable.map((m) => ({
+              value: m.id,
+              label: `${formatDateTime(m.started_at)} · +${formatPercent(m.metrics?.improvement, 2)} vs baseline`,
+            }))}
+          />
           {usable.length === 0 && <p className="text-xs text-ink-muted">Train a model first; only models that beat the baseline can be used.</p>}
         </div>
         <div className="grid gap-1.5">
@@ -166,7 +164,13 @@ export function MLView() {
           </div>
           <div>
             <h2 className="mb-3 text-base font-semibold">Training runs</h2>
-            <ServerTable columns={columns} rows={data.models} rowKey={(m) => m.id} empty="No training runs yet." />
+            <DataTable
+              persistKey="ml-models"
+              columns={columns}
+              data={data.models}
+              getRowId={(m) => m.id}
+              emptyMessage="No training runs yet."
+            />
           </div>
         </>
       )}

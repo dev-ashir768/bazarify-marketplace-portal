@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, RefreshCw } from "lucide-react";
 
-import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
+import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
-import { ServerTable, type Column } from "@/components/shared/server-table";
+import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -133,6 +132,32 @@ function Directory({ source }: { source: Source }) {
     onError: (e) => toast.add({ title: "Couldn't start refresh", description: toApiError(e).display, type: "error" }),
   });
 
+  const filterControls = (
+    <>
+      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Vendor, OR-number, store or domain" />
+      <SelectFilter
+        label="Products"
+        allLabel="All vendors"
+        value={hp === "all" ? undefined : hp}
+        onChange={(v) => url.set({ products: v ?? "all" })}
+        options={[
+          { value: "yes", label: "With products" },
+          { value: "no", label: "Without products" },
+        ]}
+      />
+      <SelectFilter
+        label="Imported"
+        allLabel="Imported or not"
+        value={url.get("imported")}
+        onChange={(imported) => url.set({ imported })}
+        options={[
+          { value: "yes", label: "Imported" },
+          { value: "no", label: "Not imported" },
+        ]}
+      />
+    </>
+  );
+
   return (
     <div>
       <PageHeader
@@ -161,43 +186,21 @@ function Directory({ source }: { source: Source }) {
       {source.last_refresh_error && (
         <p className="mb-3 rounded-md bg-sale-soft px-3 py-2 text-sm text-sale">Last refresh failed: {source.last_refresh_error}</p>
       )}
-      <FilterBar>
-        <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Vendor, OR-number, store or domain" />
-        <SelectFilter
-          label="Products"
-          allLabel="All vendors"
-          value={hp === "all" ? undefined : hp}
-          onChange={(v) => url.set({ products: v ?? "all" })}
-          options={[
-            { value: "yes", label: "With products" },
-            { value: "no", label: "Without products" },
-          ]}
-        />
-        <SelectFilter
-          label="Imported"
-          allLabel="Imported or not"
-          value={url.get("imported")}
-          onChange={(imported) => url.set({ imported })}
-          options={[
-            { value: "yes", label: "Imported" },
-            { value: "no", label: "Not imported" },
-          ]}
-        />
-      </FilterBar>
       {vendors.error ? (
         <QueryError error={vendors.error} onRetry={() => vendors.refetch()} />
       ) : (
-        <>
-          <ServerTable
-            columns={columns}
-            rows={vendors.data?.items}
-            rowKey={(v) => v.id}
-            rowHref={(v) => `${portalHref("/providers/sources")}/${source.id}/vendors/${v.id}`}
-            isLoading={vendors.isLoading || vendors.isFetching}
-            empty={source.last_refreshed_at ? "No vendors match." : "The vendor list hasn't been loaded yet. Click Refresh list."}
-          />
-          <Pager total={vendors.data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
-        </>
+        <DataTable
+          persistKey="vendor-directory"
+          toolbar={filterControls}
+          columns={columns}
+          data={vendors.data?.items}
+          getRowId={(v) => v.id}
+          rowHref={(v) => `${portalHref("/providers/sources")}/${source.id}/vendors/${v.id}`}
+          emptyMessage={source.last_refreshed_at ? "No vendors match." : "The vendor list hasn't been loaded yet. Click Refresh list."}
+          isLoading={vendors.isLoading}
+          isFetching={vendors.isFetching}
+          pagination={{ total: vendors.data?.total, limit: LIMIT, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }) }}
+        />
       )}
       <TokenDialog source={source} open={tokenOpen} onOpenChange={setTokenOpen} />
     </div>
