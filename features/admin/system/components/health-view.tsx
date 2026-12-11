@@ -14,6 +14,8 @@ import { formatNumber, humanize, timeAgo } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { getHealth, getRetention } from "@/services/system.service";
 
+import { SearchIndexCard } from "./search-index-card";
+
 const card = "rounded-2xl border-0 shadow-sm ring-1 ring-border/60";
 const tone = (s: string | undefined): Tone => (s === "critical" || s === "red" ? "danger" : s === "warning" || s === "yellow" ? "warning" : "success");
 
@@ -84,17 +86,7 @@ export function HealthView() {
                 )}
               </CardContent>
             </Card>
-            <Card className={card}>
-              <CardHeader className="pb-2"><CardTitle className="text-base">Search (OpenSearch)</CardTitle></CardHeader>
-              <CardContent className="space-y-1 text-sm">
-                {search?.error ? <p className="text-sale">Unreachable ({search.error}): search falls back to the database</p> : (
-                  <>
-                    <p className="flex justify-between"><span className="text-ink-muted">Cluster</span><StatusBadge tone={tone(search?.cluster_status)} label={search?.cluster_status ?? "—"} /></p>
-                    <p className="flex justify-between"><span className="text-ink-muted">Disk</span><span>{search?.disk_used_pct}%</span></p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+            <SearchIndexCard className={card} diskPct={search?.error ? undefined : search?.disk_used_pct} />
             <Card className={card}>
               <CardHeader className="pb-2"><CardTitle className="text-base">Background jobs</CardTitle></CardHeader>
               <CardContent className="space-y-1 text-sm">

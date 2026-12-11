@@ -76,6 +76,7 @@ export const queryKeys = {
     backups: () => ["system", "backups"] as const,
     health: () => ["system", "health"] as const,
     retention: () => ["system", "retention"] as const,
+    search: () => ["system", "search"] as const,
   },
   sources: {
     all: ["sources"] as const,

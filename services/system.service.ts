@@ -40,3 +40,11 @@ export async function getHealth() {
 export async function getRetention() {
   return (await apiClient.get<Retention>("/admin/system/retention")).data;
 }
+
+export type SearchStatus = Schema<"SearchStatus">;
+export async function getSearchStatus() {
+  return (await apiClient.get<SearchStatus>("/admin/search/status")).data;
+}
+export async function rebuildSearchIndex() {
+  return (await apiClient.post<{ task_id: string }>("/admin/search/reindex")).data;
+}

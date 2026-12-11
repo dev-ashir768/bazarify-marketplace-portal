@@ -1178,6 +1178,7 @@ export interface paths {
         /**
          * Reindex
          * @description Full rebuild into a new index with an atomic alias swap (no search downtime).
+         *     One at a time: 409 while a rebuild is queued or running.
          */
         post: operations["reindex_api_v1_admin_search_reindex_post"];
         delete?: never;
@@ -4823,6 +4824,46 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** SearchStatus */
+        SearchStatus: {
+            /** Available */
+            available: boolean;
+            /** Cluster Status */
+            cluster_status?: string | null;
+            /**
+             * Db Searchable Products
+             * @default 0
+             */
+            db_searchable_products: number;
+            /**
+             * Documents
+             * @default 0
+             */
+            documents: number;
+            /** Error */
+            error?: string | null;
+            /**
+             * In Sync
+             * @default false
+             */
+            in_sync: boolean;
+            /** Index */
+            index?: string | null;
+            /** Index Mapping Version */
+            index_mapping_version?: number | null;
+            /** Mapping Version */
+            mapping_version?: number | null;
+            /**
+             * Outdated
+             * @default false
+             */
+            outdated: boolean;
+            /**
+             * Rebuilding
+             * @default false
+             */
+            rebuilding: boolean;
+        };
         /** SourceOut */
         SourceOut: {
             /** Adapter Key */
@@ -8458,9 +8499,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SearchStatus"];
                 };
             };
             /** @description Error (any 4xx/5xx) */
