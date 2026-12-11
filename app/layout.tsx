@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Sora } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 
 import { AppProviders } from "@/providers/app-providers";
 import { siteConfig } from "@/config/site";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full antialiased font-sans", sora.variable, jakarta.variable)}
     >
       <body className="flex min-h-full flex-col">
+        <NextTopLoader color="#532093" height={3} showSpinner={false} />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
