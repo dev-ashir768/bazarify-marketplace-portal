@@ -255,6 +255,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Banners */
+        get: operations["list_banners_api_v1_admin_banners_get"];
+        put?: never;
+        /** Create Banner */
+        post: operations["create_banner_api_v1_admin_banners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{banner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Banner */
+        delete: operations["delete_banner_api_v1_admin_banners__banner_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Banner */
+        patch: operations["update_banner_api_v1_admin_banners__banner_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{banner_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Banner Image */
+        put: operations["replace_banner_image_api_v1_admin_banners__banner_id__image_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/brands/{brand_id}": {
         parameters: {
             query?: never;
@@ -1709,6 +1762,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storefront Banners
+         * @description Active banners inside their schedule, grouped by placement and ordered.
+         */
+        get: operations["storefront_banners_api_v1_banners_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banners/images/{banner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Banner Image */
+        get: operations["banner_image_api_v1_banners_images__banner_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/brands": {
         parameters: {
             query?: never;
@@ -2350,6 +2440,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminBannerOut */
+        AdminBannerOut: {
+            /** Alt Text */
+            alt_text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Height */
+            height: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Url */
+            image_url: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Link Url */
+            link_url: string | null;
+            /** Live */
+            live: boolean;
+            placement: components["schemas"]["BannerPlacement"];
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sort Order */
+            sort_order: number;
+            /** Starts At */
+            starts_at: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Width */
+            width: number;
+        };
         /** AdminOrderListItem */
         AdminOrderListItem: {
             /** City */
@@ -2769,6 +2902,84 @@ export interface components {
             name: string;
             /** Size Bytes */
             size_bytes: number;
+        };
+        /**
+         * BannerOut
+         * @description Public shape: only what the storefront needs.
+         */
+        BannerOut: {
+            /** Alt Text */
+            alt_text: string;
+            /** Height */
+            height: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Url */
+            image_url: string;
+            /** Link Url */
+            link_url: string | null;
+            /** Width */
+            width: number;
+        };
+        /**
+         * BannerPlacement
+         * @enum {string}
+         */
+        BannerPlacement: "hero" | "side_top" | "side_bottom";
+        /** BannerUpdate */
+        BannerUpdate: {
+            /** Alt Text */
+            alt_text?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Link Url */
+            link_url?: string | null;
+            placement?: components["schemas"]["BannerPlacement"] | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** Body_create_banner_api_v1_admin_banners_post */
+        Body_create_banner_api_v1_admin_banners_post: {
+            /** Alt Text */
+            alt_text: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * File
+             * @description JPEG, PNG or WebP; re-encoded to WebP
+             */
+            file: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Link Url */
+            link_url?: string | null;
+            placement: components["schemas"]["BannerPlacement"];
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** Body_replace_banner_image_api_v1_admin_banners__banner_id__image_put */
+        Body_replace_banner_image_api_v1_admin_banners__banner_id__image_put: {
+            /** File */
+            file: string;
         };
         /** Body_upload_review_image_api_v1_reviews__review_id__images_post */
         Body_upload_review_image_api_v1_reviews__review_id__images_post: {
@@ -4749,6 +4960,15 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** StorefrontBanners */
+        StorefrontBanners: {
+            /** Hero */
+            hero: components["schemas"]["BannerOut"][];
+            /** Side Bottom */
+            side_bottom: components["schemas"]["BannerOut"][];
+            /** Side Top */
+            side_top: components["schemas"]["BannerOut"][];
+        };
         /** StoresIn */
         StoresIn: {
             /** Store Ids */
@@ -5653,6 +5873,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadLinkOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_banners_api_v1_admin_banners_get: {
+        parameters: {
+            query?: {
+                placement?: components["schemas"]["BannerPlacement"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBannerOut"][];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_banner_api_v1_admin_banners_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_banner_api_v1_admin_banners_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBannerOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_banner_api_v1_admin_banners__banner_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                banner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_banner_api_v1_admin_banners__banner_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                banner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBannerOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_banner_image_api_v1_admin_banners__banner_id__image_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                banner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_banner_image_api_v1_admin_banners__banner_id__image_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBannerOut"];
                 };
             };
             /** @description Validation error */
@@ -9316,6 +9744,73 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_banners_api_v1_banners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontBanners"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    banner_image_api_v1_banners_images__banner_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                banner_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
