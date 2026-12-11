@@ -273,6 +273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/banners/size-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Banner Size Rules
+         * @description Minimum size and accepted shape per slot (the portal checks images before uploading).
+         */
+        get: operations["banner_size_rules_api_v1_admin_banners_size_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/banners/{banner_id}": {
         parameters: {
             query?: never;
@@ -2929,6 +2949,19 @@ export interface components {
          * @enum {string}
          */
         BannerPlacement: "hero" | "side_top" | "side_bottom";
+        /** BannerSizeRule */
+        BannerSizeRule: {
+            /** Max Ratio */
+            max_ratio: number;
+            /** Min Height */
+            min_height: number;
+            /** Min Ratio */
+            min_ratio: number;
+            /** Min Width */
+            min_width: number;
+            /** Ratio */
+            ratio: number;
+        };
         /** BannerUpdate */
         BannerUpdate: {
             /** Alt Text */
@@ -2980,6 +3013,8 @@ export interface components {
         Body_replace_banner_image_api_v1_admin_banners__banner_id__image_put: {
             /** File */
             file: string;
+            /** @description Move it to this slot too */
+            placement?: components["schemas"]["BannerPlacement"] | null;
         };
         /** Body_upload_review_image_api_v1_reviews__review_id__images_post */
         Body_upload_review_image_api_v1_reviews__review_id__images_post: {
@@ -5964,6 +5999,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    banner_size_rules_api_v1_admin_banners_size_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["BannerSizeRule"];
+                    };
                 };
             };
             /** @description Error (any 4xx/5xx) */

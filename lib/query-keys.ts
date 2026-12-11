@@ -47,6 +47,7 @@ export const queryKeys = {
     stores: (filters: object) => ["catalog", "stores", filters] as const,
     images: (filters: object) => ["catalog", "images", filters] as const,
     banners: () => ["catalog", "banners"] as const,
+    bannerSizeRules: () => ["catalog", "banner-size-rules"] as const,
   },
   reviews: {
     all: ["reviews"] as const,

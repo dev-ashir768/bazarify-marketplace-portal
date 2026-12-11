@@ -34,7 +34,9 @@ import {
   deleteBanner,
   listBanners,
   PLACEMENTS,
+  getBannerSizeRules,
   replaceBannerImage,
+  sizeProblem,
   updateBanner,
   type AdminBanner,
   type BannerPlacement,
@@ -80,6 +82,12 @@ function BannerDialog({
   const [active, setActive] = useState(banner?.is_active ?? true);
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [picked, setPicked] = useState<{ width: number; height: number } | null>(null);
+  const [slot, setSlot] = useState<BannerPlacement>(banner?.placement ?? placement);
+  const rules = useQuery({ queryKey: queryKeys.catalog.bannerSizeRules(), queryFn: getBannerSizeRules, staleTime: Infinity });
+  // Checked against the chosen slot: the new image if one is picked, else the current one.
+  const dims = picked ?? (banner ? { width: banner.width, height: banner.height } : null);
+  const problem = dims ? sizeProblem(rules.data?.[slot], dims.width, dims.height) : null;
 
   const save = useMutation({
     mutationFn: async (form: HTMLFormElement) => {
@@ -88,7 +96,7 @@ function BannerDialog({
         title: String(f.get("title")).trim(),
         alt_text: String(f.get("alt_text")).trim(),
         link_url: String(f.get("link_url") ?? "").trim() || null,
-        placement: String(f.get("placement")) as BannerPlacement,
+        placement: slot,
         sort_order: Number(f.get("sort_order") || 0),
         is_active: active,
         starts_at: fromLocalInput(f.get("starts_at")),
@@ -100,8 +108,9 @@ function BannerDialog({
         for (const [k, v] of Object.entries(fields)) if (v !== null) body.append(k, String(v));
         return createBanner(body);
       }
-      const saved = await updateBanner(banner.id, fields);
-      return file ? replaceBannerImage(banner.id, file) : saved;
+      // New image first, moved to the chosen slot with it (the old image may not fit that slot).
+      if (file) await replaceBannerImage(banner.id, file, slot !== banner.placement ? slot : undefined);
+      return updateBanner(banner.id, fields);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.catalog.banners() });
@@ -116,7 +125,9 @@ function BannerDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{banner ? `Edit “${banner.title}”` : "Add banner"}</DialogTitle>
-          <DialogDescription>JPEG, PNG or WebP up to {MAX_MB} MB, at least 600 px wide. It is resized and saved as WebP.</DialogDescription>
+          <DialogDescription>
+            JPEG, PNG or WebP up to {MAX_MB} MB, sized for its slot (checked below). It is resized and saved as WebP.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="banner-form"
@@ -124,6 +135,7 @@ function BannerDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!banner && !file) return toast.add({ title: "Choose an image first", type: "error" });
+            if (problem) return;
             save.mutate(e.currentTarget);
           }}
         >
@@ -149,17 +161,33 @@ function BannerDialog({
                   return toast.add({ title: `Image is larger than ${MAX_MB} MB`, type: "error" });
                 }
                 if (preview) URL.revokeObjectURL(preview);
+                const url = picked ? URL.createObjectURL(picked) : null;
                 setFile(picked);
-                setPreview(picked ? URL.createObjectURL(picked) : null);
+                setPreview(url);
+                setPicked(null);
+                if (url) {
+                  const img = new Image();
+                  img.onload = () => setPicked({ width: img.naturalWidth, height: img.naturalHeight });
+                  img.src = url;
+                }
               }}
+              aria-invalid={!!problem}
+              aria-describedby="b-file-help"
             />
+            <p id="b-file-help" className={problem ? "text-xs text-destructive" : "text-xs text-ink-muted"}>
+              {problem ??
+                (dims
+                  ? `${dims.width} × ${dims.height} px fits this slot.`
+                  : PLACEMENTS.find((p) => p.value === slot)?.hint)}
+            </p>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="b-placement">Where on the home page</Label>
             <select
               id="b-placement"
               name="placement"
-              defaultValue={banner?.placement ?? placement}
+              value={slot}
+              onChange={(e) => setSlot(e.target.value as BannerPlacement)}
               className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
             >
               {PLACEMENTS.map((p) => (
@@ -222,7 +250,7 @@ function BannerDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="banner-form" disabled={save.isPending}>
+          <Button type="submit" form="banner-form" disabled={save.isPending || !!problem || (!!file && !picked)}>
             {save.isPending ? "Saving…" : banner ? "Save" : "Add banner"}
           </Button>
         </DialogFooter>
