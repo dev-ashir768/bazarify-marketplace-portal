@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
-import { SearchFilter } from "@/components/shared/filters";
+import { DataTable, type Column } from "@/components/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { FloatingSelect } from "@/components/shared/floating-select";
+import { IconButton } from "@/components/shared/icon-button";
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { QueryError } from "@/components/shared/query-error";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
@@ -30,9 +30,9 @@ import { createCategory, deleteCategory, listCategories, renameCategory, type Ca
 
 import { categoryOptions } from "../hooks/use-category-options";
 import { RenameDialog } from "./rename-dialog";
-import { IconButton } from "@/components/shared/icon-button";
 
 type Node = Category & { children: Node[] };
+type FlatRow = Category & { depth: number; childCount: number };
 
 function buildTree(items: Category[]): Node[] {
   const byId = new Map<string, Node>(items.map((c) => [c.id, { ...c, children: [] }]));
@@ -99,7 +99,6 @@ function NewCategoryDialog({
 export function CategoriesView() {
   const qc = useQueryClient();
   const canManage = useCan("catalog:manage");
-  const [q, setQ] = useState<string | undefined>();
   const [editing, setEditing] = useState<Category | null>(null);
   const [adding, setAdding] = useState<{ parentId: string | null } | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
@@ -134,49 +133,76 @@ export function CategoriesView() {
     onError: (e) => toast.add({ title: "Couldn't delete", description: toApiError(e).display, type: "error" }),
   });
 
-  const tree = useMemo(() => buildTree(data ?? []), [data]);
-  const matches = (n: Node): boolean =>
-    !q || n.name.toLowerCase().includes(q.toLowerCase()) || n.children.some(matches);
+  const rows = useMemo(() => {
+    const out: FlatRow[] = [];
+    const walk = (nodes: Node[], depth: number) => {
+      for (const n of nodes) {
+        out.push({ ...n, depth, childCount: n.children.length });
+        walk(n.children, depth + 1);
+      }
+    };
+    walk(buildTree(data ?? []), 0);
+    return out;
+  }, [data]);
 
-  function Row({ n, depth }: { n: Node; depth: number }) {
-    if (!matches(n)) return null;
-    return (
-      <>
-        <div className="group flex items-center justify-between border-b border-border py-2 pr-2 text-sm" style={{ paddingLeft: 12 + depth * 20 }}>
-          <span className="flex items-center gap-1">
-            {n.children.length > 0 ? <ChevronRight className="size-3.5 rotate-90 text-ink-muted" /> : <span className="w-3.5" />}
-            <span className={depth === 0 ? "font-medium" : ""}>{n.name}</span>
-            <span className="ml-2 text-xs text-ink-muted">{n.slug}</span>
-          </span>
-          <span className="flex items-center gap-1 opacity-60 group-hover:opacity-100">
-            {canManage && (
-              <>
-                <IconButton size="icon-sm" variant="ghost" label={`Add a subcategory to ${n.name}`} onClick={() => setAdding({ parentId: n.id })}>
-                  <Plus className="size-3.5" />
-                </IconButton>
-                <IconButton size="icon-sm" variant="ghost" label={`Rename ${n.name}`} onClick={() => setEditing(n)}>
-                  <Pencil className="size-3.5" />
-                </IconButton>
-                <IconButton
-                  size="icon-sm"
-                  variant="ghost"
-                  label={`Delete ${n.name}`}
-                  disabled={n.children.length > 0}
-                  tooltip={n.children.length > 0 ? "Delete its subcategories first" : undefined}
-                  onClick={() => setDeleting(n)}
-                >
-                  <Trash2 className="size-3.5" />
-                </IconButton>
-              </>
-            )}
-          </span>
-        </div>
-        {n.children.map((c) => (
-          <Row key={c.id} n={c} depth={depth + 1} />
-        ))}
-      </>
-    );
-  }
+  const columns: Column<FlatRow>[] = useMemo(
+    () => [
+      {
+        key: "name",
+        header: "Category",
+        value: (r) => r.name,
+        cell: (r) => (
+          <div className="flex min-w-0 items-center gap-1.5" style={{ paddingLeft: r.depth * 20 }}>
+            <span className={r.depth === 0 ? "font-medium" : ""}>{r.name}</span>
+          </div>
+        ),
+      },
+      {
+        key: "slug",
+        header: "Slug",
+        value: (r) => r.slug,
+        cell: (r) => <span className="text-ink-muted">{r.slug}</span>,
+      },
+      {
+        key: "path",
+        header: "Path",
+        value: (r) => r.path,
+        cell: (r) => <span className="text-xs text-ink-muted">{r.path.split("/").join(" › ")}</span>,
+        size: 280,
+      },
+      ...(canManage
+        ? [
+            {
+              key: "actions",
+              header: "Actions",
+              align: "right" as const,
+              size: 140,
+              cell: (r: FlatRow) => (
+                <div className="flex items-center justify-end gap-1" data-no-row-click>
+                  <IconButton size="icon-sm" variant="ghost" label={`Add a subcategory to ${r.name}`} onClick={() => setAdding({ parentId: r.id })}>
+                    <Plus className="size-3.5" />
+                  </IconButton>
+                  <IconButton size="icon-sm" variant="ghost" label={`Rename ${r.name}`} onClick={() => setEditing(r)}>
+                    <Pencil className="size-3.5" />
+                  </IconButton>
+                  <IconButton
+                    size="icon-sm"
+                    variant="ghost"
+                    label={`Delete ${r.name}`}
+                    disabled={r.childCount > 0}
+                    tooltip={r.childCount > 0 ? "Delete its subcategories first" : undefined}
+                    onClick={() => setDeleting(r)}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </IconButton>
+                </div>
+              ),
+            } satisfies Column<FlatRow>,
+          ]
+        : []),
+    ],
+    [canManage],
+  );
 
   return (
     <div>
@@ -191,17 +217,21 @@ export function CategoriesView() {
           ) : undefined
         }
       />
-      <div className="mb-3">
-        <SearchFilter value={q} onChange={setQ} placeholder="Find a category" />
-      </div>
       {error ? (
         <QueryError error={error} onRetry={() => refetch()} />
-      ) : isLoading ? (
-        <Skeleton className="h-64 w-full" />
       ) : (
-        <div className="rounded-lg border border-border bg-background">
-          {tree.length === 0 ? <p className="p-6 text-center text-sm text-ink-muted">No categories yet.</p> : tree.map((n) => <Row key={n.id} n={n} depth={0} />)}
-        </div>
+        <DataTable
+          persistKey="categories"
+          columns={columns}
+          data={rows}
+          getRowId={(r) => r.id}
+          emptyMessage="No categories yet."
+          isLoading={isLoading}
+          onRefetch={() => refetch()}
+          pageSize={50}
+          searchPlaceholder="Find a category"
+          exportFilename="categories"
+        />
       )}
       {adding && (
         <NewCategoryDialog

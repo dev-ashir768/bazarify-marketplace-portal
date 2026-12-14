@@ -3,11 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { useSidebar } from "@/components/layout/sidebar-context";
-import { IconButton } from "@/components/shared/icon-button";
 import { MenuIcon } from "@/components/shared/menu-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -156,32 +154,19 @@ export function AdminSidebarNav({
 }
 
 function SidebarBrand({ collapsed }: { collapsed: boolean }) {
-  const { toggleCollapsed } = useSidebar();
-
   if (collapsed) {
     return (
-      <div className="flex h-16 shrink-0 flex-col items-center justify-center gap-0 border-b border-sidebar-border">
+      <div className="flex min-h-16 shrink-0 items-center justify-center border-b border-sidebar-border px-2 py-4">
         <Link href={routes.admin.home} aria-label={`${siteConfig.name} home`} className="flex size-9 items-center justify-center">
-          <Image src="/images/brand/favicon.png" alt="" width={28} height={28} priority />
+          <Image src="/images/brand/favicon-colored.png" alt="" width={28} height={28} priority />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3">
+    <div className="flex min-h-16 shrink-0 items-center border-b border-sidebar-border px-4 py-4">
       <Logo href={routes.admin.home} className="min-w-0 [&_img]:h-8 [&_img]:w-auto" />
-      <IconButton
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        label="Collapse sidebar"
-        side="bottom"
-        className="shrink-0 text-ink-muted"
-        onClick={toggleCollapsed}
-      >
-        <PanelLeftClose className="size-4" />
-      </IconButton>
     </div>
   );
 }
