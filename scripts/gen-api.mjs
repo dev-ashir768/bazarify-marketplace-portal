@@ -4,7 +4,8 @@ import { execFileSync } from "node:child_process";
 const candidates = [
   process.env.OPENAPI_SPEC,
   "../marketplace-apis/docs/openapi.json", // local monorepo
-  "./apis/docs/openapi.json", // live VPS layout
+  "../apis/docs/openapi.json", // live VPS: sibling folders (portal|website + apis)
+  "./apis/docs/openapi.json", // live VPS: apis nested under app
 ].filter(Boolean);
 
 const spec = candidates.find((p) => existsSync(p));
