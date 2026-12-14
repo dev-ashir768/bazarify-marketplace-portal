@@ -3,7 +3,7 @@ import { expect, test as setup } from "@playwright/test";
 setup("sign in as admin", async ({ page }) => {
   const email = process.env.E2E_EMAIL;
   const password = process.env.E2E_PASSWORD;
-  if (!email || !password) throw new Error("Set E2E_EMAIL/E2E_PASSWORD or LOCAL_ADMIN_* in .env.local");
+  if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD");
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.locator("#password").fill(password);

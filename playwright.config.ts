@@ -1,22 +1,9 @@
-import { readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests against a real local stack (Postgres/Redis/OpenSearch via `make infra`).
- * The admin login comes from E2E_EMAIL / E2E_PASSWORD, or the LOCAL_ADMIN_* lines in .env.local.
+ * Set E2E_EMAIL / E2E_PASSWORD for the admin login.
  */
-function localAdmin(key: string): string | undefined {
-  try {
-    const line = readFileSync(".env.local", "utf8")
-      .split("\n")
-      .find((l) => l.replace(/^#\s*/, "").startsWith(`${key}=`));
-    return line?.replace(/^#\s*/, "").slice(key.length + 1).trim();
-  } catch {
-    return undefined;
-  }
-}
-process.env.E2E_EMAIL ??= localAdmin("LOCAL_ADMIN_EMAIL");
-process.env.E2E_PASSWORD ??= localAdmin("LOCAL_ADMIN_PASSWORD");
 
 const PORT = 3100;
 
