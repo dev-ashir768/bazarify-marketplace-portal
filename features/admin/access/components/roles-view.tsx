@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,32 +134,31 @@ export function RolesView() {
           const system = SYSTEM.has(r.name);
           return (
             <Card key={r.id} className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
-              <CardHeader className="flex flex-row items-start justify-between gap-2">
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    {r.name} {system && <StatusBadge tone="info" label="Built in" />}
-                  </CardTitle>
-                  <CardDescription>
-                    {r.name === "super_admin"
-                      ? `All ${totalPerms} permissions, always`
-                      : r.name === "customer"
-                        ? "Website shoppers: no portal access"
-                        : `${r.permissions.length} of ${totalPerms} permissions`}
-                  </CardDescription>
-                </div>
+              <CardHeader>
+                <CardTitle className="flex min-w-0 items-center gap-2 text-base">
+                  <span className="truncate">{r.name}</span>
+                  {system && <StatusBadge tone="info" label="Built in" />}
+                </CardTitle>
+                <CardDescription>
+                  {r.name === "super_admin"
+                    ? `All ${totalPerms} permissions, always`
+                    : r.name === "customer"
+                      ? "Website shoppers: no portal access"
+                      : `${r.permissions.length} of ${totalPerms} permissions`}
+                </CardDescription>
                 {canManage && !system && (
-                  <span className="flex">
+                  <CardAction className="flex items-center gap-1">
                     <IconButton size="icon-sm" variant="ghost" label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
                       <Pencil className="size-4" />
                     </IconButton>
                     <IconButton size="icon-sm" variant="ghost" label={`Delete ${r.name}`} onClick={() => setDeleting(r)}>
                       <Trash2 className="size-4" />
                     </IconButton>
-                  </span>
+                  </CardAction>
                 )}
               </CardHeader>
               {!system && (
-                <CardContent className="flex flex-wrap gap-1">
+                <CardContent className="flex flex-wrap gap-1.5">
                   {r.permissions.length === 0 && <span className="text-xs text-ink-muted">No permissions yet.</span>}
                   {r.permissions.map((p) => (
                     <StatusBadge key={p.code} tone="neutral" label={p.code} />

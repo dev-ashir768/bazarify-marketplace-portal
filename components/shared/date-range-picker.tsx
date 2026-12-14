@@ -115,8 +115,8 @@ export function DateRangePicker({
   }, [open, value]);
 
   const visiblePresets = useMemo(() => {
-    const end = today ?? startOfDay(new Date());
-    return PRESETS.filter((p) => spanDays(p.getRange(end)) <= maxDays);
+    if (!today) return [];
+    return PRESETS.filter((p) => spanDays(p.getRange(today)) <= maxDays);
   }, [today, maxDays]);
 
   const label =
@@ -150,8 +150,11 @@ export function DateRangePicker({
   }
 
   function handleCancel() {
-    const end = today ?? startOfDay(new Date());
-    const reset = rangeFromDays(DEFAULT_DAYS, end);
+    if (!today) {
+      setOpen(false);
+      return;
+    }
+    const reset = rangeFromDays(DEFAULT_DAYS, today);
     setDraft(reset);
     onChange(reset);
     setOpen(false);
