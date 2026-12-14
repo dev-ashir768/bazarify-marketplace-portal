@@ -289,8 +289,7 @@ function BannerCard({
   const state = bannerState(banner);
   return (
     <li className="overflow-hidden rounded-xl border border-border bg-background">
-      {/* eslint-disable-next-line @next/next/no-img-element -- proxied API image */}
-      <img src={mediaSrc(banner.image_url)} alt={banner.alt_text} className="aspect-[16/7] w-full bg-surface object-cover" loading="lazy" />
+      <img src={mediaSrc(banner.image_url)} alt={banner.alt_text} className="aspect-16/7 w-full bg-surface object-cover" loading="lazy" />
       <div className="grid gap-2 p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -93,7 +93,7 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
                     value={weights[f] ?? 0}
                     onChange={(e) => setWeights((w) => ({ ...w, [f]: Number(e.target.value) }))}
                     aria-label={`${humanize(f)} weight`}
-                    className="w-32 accent-[var(--brand)]"
+                    className="w-32 accent-brand"
                   />
                   <span id={`w-${f}`} className="w-16 text-right text-sm tabular-nums">
                     {(weights[f] ?? 0).toFixed(1)} · {total ? Math.round(((weights[f] ?? 0) / total) * 100) : 0}%
