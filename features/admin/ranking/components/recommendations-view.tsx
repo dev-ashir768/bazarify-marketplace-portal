@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 
+import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { Segmented } from "@/components/shared/segmented";
@@ -12,8 +13,6 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -70,19 +69,17 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
             <span className="text-xs text-ink-muted">When off, public API returns kind “disabled”.</span>
           </span>
         </label>
-        <div className="grid gap-1.5">
-          <Label htmlFor="for-you-limit">Default preview limit</Label>
-          <Input
-            id="for-you-limit"
-            type="number"
-            min={1}
-            max={48}
-            value={limit}
-            disabled={!canManage}
-            onChange={(e) => setLimit(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
-            className="max-w-[8rem]"
-          />
-        </div>
+        <OutlinedInput
+          label="Default preview limit"
+          name="for-you-limit"
+          type="number"
+          min={1}
+          max={48}
+          value={limit}
+          disabled={!canManage}
+          onChange={(e) => setLimit(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
+          className="max-w-[12rem]"
+        />
         {canManage && (
           <div className="flex justify-end">
             <Button onClick={() => save.mutate()} disabled={save.isPending || !dirty}>
@@ -131,24 +128,26 @@ function ForYouPreviewPanel() {
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="grid min-w-[16rem] flex-1 gap-1.5">
-            <Label htmlFor="for-you-owner">Session owner</Label>
-            <Input
-              id="for-you-owner"
-              value={owner}
-              onChange={(e) => setOwner(e.target.value)}
-              placeholder="leave empty for cold start"
-            />
-          </div>
-          <Button onClick={() => preview.mutate()} disabled={preview.isPending}>
+          <OutlinedInput
+            label="Session owner"
+            name="for-you-owner"
+            value={owner}
+            onChange={(e) => setOwner(e.target.value)}
+            placeholder="leave empty for cold start"
+            autoComplete="off"
+            className="min-w-[16rem] flex-1"
+          />
+          <Button onClick={() => preview.mutate()} disabled={preview.isPending} className="mb-0.5 h-12.5">
             {preview.isPending ? "Running…" : "Run preview"}
           </Button>
         </div>
         {data && (
           <div className="grid gap-3">
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex items-center gap-2 text-sm font-sans">
               <span className="text-ink-muted">Kind</span>
-              <StatusBadge status={data.kind} />
+              <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-inset ring-border">
+                {humanize(data.kind)}
+              </span>
               <span className="text-ink-muted">{formatNumber(data.items.length)} items</span>
             </div>
             {data.items.length === 0 ? (
@@ -158,7 +157,7 @@ function ForYouPreviewPanel() {
                 {data.items.map((item) => (
                   <li key={item.id} className="px-3 py-2">
                     <div className="text-sm font-medium">{item.title}</div>
-                    <div className="text-xs text-ink-muted font-mono">{item.id}</div>
+                    <div className="text-xs text-ink-muted">{item.id}</div>
                     {signalChips(data.signals[item.id])}
                   </li>
                 ))}
