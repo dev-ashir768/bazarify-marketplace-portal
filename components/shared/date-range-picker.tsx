@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { addDays, format, differenceInCalendarDays, subDays, startOfDay } from "date-fns";
+import { useEffect, useMemo, useState } from "react";
+import {
+  addDays,
+  format,
+  differenceInCalendarDays,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  startOfDay,
+} from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 
@@ -10,11 +18,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-const PRESETS = [
-  { label: "Last 7 days", days: 7 },
-  { label: "Last 30 days", days: 30 },
-  { label: "Last 90 days", days: 90 },
-] as const;
+type DateRangePreset = {
+  id: string;
+  label: string;
+  getRange: (today: Date) => DateRange;
+};
 
 const DEFAULT_DAYS = 30;
 
@@ -28,6 +36,46 @@ export function daysFromRange(range: DateRange | undefined, maxDays = 90): numbe
   const span = differenceInCalendarDays(range.to, range.from) + 1;
   return Math.min(maxDays, Math.max(1, span));
 }
+
+function spanDays(range: DateRange): number {
+  if (!range.from || !range.to) return 0;
+  return differenceInCalendarDays(range.to, range.from) + 1;
+}
+
+function rangesEqual(a: DateRange | undefined, b: DateRange | undefined): boolean {
+  if (!a?.from || !a?.to || !b?.from || !b?.to) return false;
+  return (
+    startOfDay(a.from).getTime() === startOfDay(b.from).getTime() &&
+    startOfDay(a.to).getTime() === startOfDay(b.to).getTime()
+  );
+}
+
+/** Presets stay within the analytics API cap (≤90 days). Filtered by `maxDays` at render. */
+const PRESETS: DateRangePreset[] = [
+  { id: "today", label: "Today", getRange: (today) => ({ from: today, to: today }) },
+  {
+    id: "yesterday",
+    label: "Yesterday",
+    getRange: (today) => {
+      const day = subDays(today, 1);
+      return { from: day, to: day };
+    },
+  },
+  { id: "last-7", label: "Last 7 days", getRange: (today) => rangeFromDays(7, today) },
+  { id: "last-14", label: "Last 14 days", getRange: (today) => rangeFromDays(14, today) },
+  { id: "last-30", label: "Last 30 days", getRange: (today) => rangeFromDays(30, today) },
+  {
+    id: "this-week",
+    label: "This week",
+    getRange: (today) => ({ from: startOfWeek(today, { weekStartsOn: 1 }), to: today }),
+  },
+  {
+    id: "this-month",
+    label: "This month",
+    getRange: (today) => ({ from: startOfMonth(today), to: today }),
+  },
+  { id: "last-90", label: "Last 90 days", getRange: (today) => rangeFromDays(90, today) },
+];
 
 function clampRange(next: DateRange, maxDays: number): DateRange {
   const { from } = next;
@@ -66,6 +114,11 @@ export function DateRangePicker({
     setDraft(value?.from ? value : rangeFromDays(DEFAULT_DAYS, end));
   }, [open, value]);
 
+  const visiblePresets = useMemo(() => {
+    const end = today ?? startOfDay(new Date());
+    return PRESETS.filter((p) => spanDays(p.getRange(end)) <= maxDays);
+  }, [today, maxDays]);
+
   const label =
     value?.from && value?.to
       ? value.from.getTime() === value.to.getTime()
@@ -77,9 +130,9 @@ export function DateRangePicker({
 
   const canApply = !!(draft?.from && draft?.to);
 
-  function applyPreset(days: number) {
+  function applyPreset(preset: DateRangePreset) {
     if (!today) return;
-    setDraft(rangeFromDays(days, today));
+    setDraft(clampRange(preset.getRange(today), maxDays));
   }
 
   function handleSelect(next: DateRange | undefined) {
@@ -112,7 +165,7 @@ export function DateRangePicker({
             type="button"
             variant="outline"
             className={cn(
-              "h-9 min-w-[240px] justify-start gap-2 rounded-md border-border bg-background px-3 text-sm font-normal text-ink",
+              "h-9 min-w-60 justify-start gap-2 rounded-md border-border bg-background px-3 text-sm font-normal text-ink",
               !value?.from && "text-ink-muted",
               className,
             )}
@@ -124,18 +177,15 @@ export function DateRangePicker({
       </PopoverTrigger>
       <PopoverContent align={align} className="w-auto gap-0 p-0" sideOffset={8}>
         <div className="flex flex-col sm:flex-row">
-          <div className="flex flex-row gap-1 border-b border-border p-2 sm:w-36 sm:flex-col sm:border-r sm:border-b-0">
-            {PRESETS.map((p) => (
+          <div className="flex flex-row flex-wrap gap-1 border-b border-border p-2 sm:w-40 sm:flex-col sm:flex-nowrap sm:border-r sm:border-b-0">
+            {visiblePresets.map((p) => (
               <button
-                key={p.days}
+                key={p.id}
                 type="button"
-                onClick={() => applyPreset(p.days)}
+                onClick={() => applyPreset(p)}
                 className={cn(
                   "rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-surface",
-                  today &&
-                    daysFromRange(draft, maxDays) === p.days &&
-                    draft?.to &&
-                    startOfDay(draft.to).getTime() === today.getTime()
+                  today && rangesEqual(draft, p.getRange(today))
                     ? "bg-surface font-medium text-brand"
                     : "text-ink-muted",
                 )}
