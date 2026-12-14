@@ -54,11 +54,26 @@ export type MLStatus = {
   features: string[];
   models: MLModel[];
 };
+export type ForYouSettings = { enabled: boolean; default_limit: number };
+export type ForYouPreview = {
+  kind: string;
+  items: Schema<"ProductListItem">[];
+  signals: Record<
+    string,
+    {
+      related_to?: string[];
+      category_affinity?: string;
+      rank_score?: number;
+      fallback?: string;
+    }
+  >;
+};
 export type RecommendationStatus = {
   runs: Record<string, { version: string; status: string; rows: number; started_at: string; finished_at: string | null } | null>;
   related_pairs: number;
   products_with_engagement: number;
   stats_updated_at: string | null;
+  for_you: ForYouSettings;
 };
 
 export async function listRules() {
@@ -90,4 +105,10 @@ export async function getRecommendationStatus() {
 }
 export async function recomputeRecommendations() {
   return (await apiClient.post<{ task_id: string }>("/admin/recommendations/recompute")).data;
+}
+export async function updateForYouSettings(body: Partial<ForYouSettings>) {
+  return (await apiClient.put<ForYouSettings>("/admin/recommendations/for-you", body)).data;
+}
+export async function previewForYou(body: { user_id?: string | null; owner?: string | null; limit?: number }) {
+  return (await apiClient.post<ForYouPreview>("/admin/recommendations/for-you/preview", body)).data;
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,13 +11,165 @@ import { DataTable } from "@/components/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
 import { formatNumber, formatPercent, humanize, timeAgo } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { getRecAnalytics } from "@/services/analytics.service";
-import { getRecommendationStatus, recomputeRecommendations } from "@/services/ranking.service";
+import {
+  getRecommendationStatus,
+  previewForYou,
+  recomputeRecommendations,
+  updateForYouSettings,
+  type ForYouPreview,
+  type ForYouSettings,
+} from "@/services/ranking.service";
+
+const CARD = "rounded-2xl border-0 shadow-sm ring-1 ring-border/60";
+
+function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
+  const qc = useQueryClient();
+  const canManage = useCan("catalog:manage");
+  const [enabled, setEnabled] = useState(forYou.enabled);
+  const [limit, setLimit] = useState(forYou.default_limit);
+  useEffect(() => {
+    setEnabled(forYou.enabled);
+    setLimit(forYou.default_limit);
+  }, [forYou.enabled, forYou.default_limit]);
+  const dirty = enabled !== forYou.enabled || limit !== forYou.default_limit;
+  const save = useMutation({
+    mutationFn: () => updateForYouSettings({ enabled, default_limit: limit }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.ranking.recs() });
+      toast.add({
+        title: enabled ? "For You on" : "For You off",
+        description: enabled ? "Shoppers see personalized picks on home." : "The home row will hide until turned back on.",
+        type: "success",
+      });
+    },
+    onError: (e) => toast.add({ title: "Couldn't save", description: toApiError(e).display, type: "error" }),
+  });
+  return (
+    <Card className={CARD}>
+      <CardHeader>
+        <CardTitle className="text-base">For You</CardTitle>
+        <CardDescription>
+          Home “Recommended for You” shelf. Off returns an empty list so the website hides the row.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-5">
+        <label htmlFor="for-you-enabled" className="flex items-start gap-3 rounded-xl bg-surface/60 p-3">
+          <Switch id="for-you-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={!canManage} className="mt-0.5" />
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">Enabled</span>
+            <span className="text-xs text-ink-muted">When off, public API returns kind “disabled”.</span>
+          </span>
+        </label>
+        <div className="grid gap-1.5">
+          <Label htmlFor="for-you-limit">Default preview limit</Label>
+          <Input
+            id="for-you-limit"
+            type="number"
+            min={1}
+            max={48}
+            value={limit}
+            disabled={!canManage}
+            onChange={(e) => setLimit(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
+            className="max-w-[8rem]"
+          />
+        </div>
+        {canManage && (
+          <div className="flex justify-end">
+            <Button onClick={() => save.mutate()} disabled={save.isPending || !dirty}>
+              {save.isPending ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function signalChips(signals: ForYouPreview["signals"][string] | undefined) {
+  if (!signals) return null;
+  const chips: string[] = [];
+  if (signals.fallback) chips.push(`fallback: ${signals.fallback}`);
+  if (signals.related_to?.length) chips.push(`related to ${signals.related_to.length}`);
+  if (signals.category_affinity) chips.push(`category ${signals.category_affinity.slice(0, 8)}…`);
+  if (signals.rank_score != null) chips.push(`rank ${signals.rank_score.toFixed(2)}`);
+  if (!chips.length) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {chips.map((c) => (
+        <span key={c} className="rounded-md bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border/50">
+          {c}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ForYouPreviewPanel() {
+  const canRead = useCan("catalog:read");
+  const [owner, setOwner] = useState("");
+  const preview = useMutation({
+    mutationFn: () => previewForYou({ owner: owner.trim() || null, limit: 8 }),
+    onError: (e) => toast.add({ title: "Preview failed", description: toApiError(e).display, type: "error" }),
+  });
+  if (!canRead) return null;
+  const data = preview.data;
+  return (
+    <Card className={CARD}>
+      <CardHeader>
+        <CardTitle className="text-base">Preview For You</CardTitle>
+        <CardDescription>Run the shelf for a session owner (anonymous X-Session-Id style key) and see why each pick was chosen.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid min-w-[16rem] flex-1 gap-1.5">
+            <Label htmlFor="for-you-owner">Session owner</Label>
+            <Input
+              id="for-you-owner"
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              placeholder="leave empty for cold start"
+            />
+          </div>
+          <Button onClick={() => preview.mutate()} disabled={preview.isPending}>
+            {preview.isPending ? "Running…" : "Run preview"}
+          </Button>
+        </div>
+        {data && (
+          <div className="grid gap-3">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-ink-muted">Kind</span>
+              <StatusBadge status={data.kind} />
+              <span className="text-ink-muted">{formatNumber(data.items.length)} items</span>
+            </div>
+            {data.items.length === 0 ? (
+              <p className="text-sm text-ink-muted">No products returned.</p>
+            ) : (
+              <ul className="divide-y divide-border/60 rounded-xl ring-1 ring-border/50">
+                {data.items.map((item) => (
+                  <li key={item.id} className="px-3 py-2">
+                    <div className="text-sm font-medium">{item.title}</div>
+                    <div className="text-xs text-ink-muted font-mono">{item.id}</div>
+                    {signalChips(data.signals[item.id])}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function RecommendationsView() {
   const canManage = useCan("catalog:manage");
@@ -63,6 +215,12 @@ export function RecommendationsView() {
           hint={ranking ? `${timeAgo(ranking.finished_at ?? ranking.started_at)} · ${formatNumber(ranking.rows)} products` : "runs hourly"}
         />
       </div>
+      {s?.for_you && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ForYouCard forYou={s.for_you} />
+          <ForYouPreviewPanel />
+        </div>
+      )}
       {canAnalytics && (
         <div>
           <div className="mb-3 flex items-center justify-between">
