@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, PanelLeft, PanelLeftClose } from "lucide-react";
 
+import { AdminSidebarNav } from "@/components/layout/admin-sidebar";
+import { Logo } from "@/components/layout/logo";
+import { useSidebar } from "@/components/layout/sidebar-context";
 import { UserMenu } from "@/components/layout/user-menu";
+import { IconButton } from "@/components/shared/icon-button";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,7 +17,9 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { portalHref, routes } from "@/config/routes";
+import { siteConfig } from "@/config/site";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { MenuNode } from "@/services/auth.service";
 
@@ -37,28 +44,69 @@ function findTitle(nodes: MenuNode[], pathname: string): { group?: string; page?
 export function AdminHeader() {
   const pathname = usePathname();
   const { data: me } = useSession();
+  const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useSidebar();
   const found = findTitle(me?.menus ?? [], pathname);
   const { group, page } = pathname === routes.admin.profile ? { group: undefined, page: "Profile" } : found;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-border/80 bg-background/90 px-6 backdrop-blur-md">
-      <Breadcrumb className="hidden min-w-0 shrink-0 md:block">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href={routes.admin.home} />}>
-              {group ?? "Bazarify"}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{page ?? "Dashboard"}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <>
+      <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-3 sm:px-4 md:px-6">
+        {/* Mobile: open nav sheet */}
+        <IconButton
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          label="Open navigation"
+          className="md:hidden"
+          onClick={() => setMobileOpen(true)}
+        >
+          <Menu className="size-4" />
+        </IconButton>
 
-      <div className="ml-auto flex shrink-0 items-center gap-1">
-        <UserMenu name={me?.full_name || me?.email || ""} email={me?.email ?? ""} />
-      </div>
-    </header>
+        {/* Desktop: collapse / expand rail */}
+        <IconButton
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden md:inline-flex"
+          onClick={toggleCollapsed}
+        >
+          {collapsed ? <PanelLeft className="size-4" /> : <PanelLeftClose className="size-4" />}
+        </IconButton>
+
+        <div className="hidden h-6 w-px shrink-0 bg-border sm:block" aria-hidden />
+
+        <Breadcrumb className="min-w-0 flex-1">
+          <BreadcrumbList className="flex-nowrap">
+            <BreadcrumbItem className="hidden sm:inline-flex">
+              <BreadcrumbLink render={<Link href={routes.admin.home} />}>
+                {group ?? siteConfig.name}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="hidden sm:block" />
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbPage className="truncate">{page ?? "Dashboard"}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <UserMenu name={me?.full_name || me?.email || ""} email={me?.email ?? ""} />
+        </div>
+      </header>
+
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="w-[min(100%,18rem)] gap-0 bg-sidebar p-0 sm:max-w-xs">
+          <SheetHeader className="h-16 flex-row items-center justify-start border-b border-sidebar-border px-4 pr-12">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <Logo href={routes.admin.home} className="[&_img]:h-8 [&_img]:w-auto" />
+          </SheetHeader>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <AdminSidebarNav onNavigate={() => setMobileOpen(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
