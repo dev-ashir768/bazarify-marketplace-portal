@@ -1842,6 +1842,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Cities
+         * @description Cities a customer can deliver to (the checkout dropdown). Cached on the server for hours.
+         */
+        get: operations["checkout_cities_api_v1_checkout_cities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checkout/orders": {
         parameters: {
             query?: never;
@@ -3081,6 +3101,16 @@ export interface components {
             path: string;
             /** Slug */
             slug: string;
+        };
+        /** CitiesOut */
+        CitiesOut: {
+            /** Cities */
+            cities: string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "orio" | "fallback";
         };
         /**
          * CredentialsIn
@@ -9905,6 +9935,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkout_cities_api_v1_checkout_cities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitiesOut"];
                 };
             };
             /** @description Error (any 4xx/5xx) */

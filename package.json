@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start -p 3008",
     "lint": "eslint",
-    "gen:api": "openapi-typescript ../marketplace-apis/docs/openapi.json -o types/api.d.ts",
+    "gen:api": "node scripts/gen-api.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test"
   },
