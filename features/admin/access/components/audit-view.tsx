@@ -37,22 +37,53 @@ const RESOURCES = [
 ];
 
 const columns: Column<AuditLog>[] = [
-  { key: "when", header: "When", cell: (l) => <span className="whitespace-nowrap text-ink-muted">{formatDateTime(l.created_at)}</span> },
-  { key: "who", header: "Who", cell: (l) => l.actor_email ?? "—" },
-  { key: "action", header: "Action", cell: (l) => <code className="text-xs">{l.action}</code> },
+  {
+    key: "when",
+    header: "When",
+    size: 160,
+    cell: (l) => <span className="whitespace-nowrap text-ink-muted">{formatDateTime(l.created_at)}</span>,
+  },
+  {
+    key: "who",
+    header: "Who",
+    size: 200,
+    cell: (l) => (
+      <span className="block truncate" title={l.actor_email ?? undefined}>
+        {l.actor_email ?? "—"}
+      </span>
+    ),
+  },
+  {
+    key: "action",
+    header: "Action",
+    size: 280,
+    className: "overflow-hidden whitespace-normal",
+    cell: (l) => (
+      <code className="block break-all text-xs leading-snug" title={l.action}>
+        {l.action}
+      </code>
+    ),
+  },
   {
     key: "resource",
     header: "Resource",
+    size: 220,
+    className: "overflow-hidden whitespace-normal",
     cell: (l) => (
-      <span className="text-xs">
-        {l.resource_type ?? "—"}
-        {l.resource_id && <span className="block text-ink-muted">{l.resource_id}</span>}
-      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="truncate text-xs font-medium">{l.resource_type ?? "—"}</span>
+        {l.resource_id ? (
+          <span className="truncate font-mono text-[11px] leading-snug text-ink-muted" title={l.resource_id}>
+            {l.resource_id}
+          </span>
+        ) : null}
+      </div>
     ),
   },
   {
     key: "result",
     header: "Result",
+    size: 88,
     cell: (l) => <StatusBadge tone={l.status_code < 400 ? "success" : "danger"} label={String(l.status_code)} />,
   },
 ];

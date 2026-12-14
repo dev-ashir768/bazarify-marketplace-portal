@@ -304,7 +304,7 @@ export function DataTable<TData extends RowData>({
                         <TableCell
                           key={cell.id}
                           className={cn(
-                            "border-b border-border px-3 py-3 text-ink",
+                            "overflow-hidden border-b border-border px-3 py-3 text-ink",
                             getPinningClassName(cell.column, { selected }),
                             !cell.column.getIsPinned() &&
                               "group-hover:bg-surface/80 group-data-[state=selected]:bg-sidebar-accent/50",
