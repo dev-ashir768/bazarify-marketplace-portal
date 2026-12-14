@@ -232,7 +232,7 @@ export function MLView() {
     <div className="space-y-6">
       <PageHeader
         title="Learned ranking"
-        description="A model that learns which products convert (view → cart → purchase) from rating, reviews, price, stock, images and freshness."
+        description="A model that learns which products convert (view → cart → purchase) from category-relative rating/reviews, price, stock, images and freshness."
         actions={
           canManage && (
             <Button onClick={() => train.mutate()} disabled={train.isPending}>
