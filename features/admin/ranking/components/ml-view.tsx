@@ -95,7 +95,7 @@ function ConfigCard({ s }: { s: MLStatus }) {
             value={alpha}
             disabled={!canManage || (!modelId && alpha === 0)}
             onChange={(e) => setAlpha(Number(e.target.value))}
-            className="w-full accent-[var(--brand)] disabled:opacity-50"
+            className="w-full accent-brand disabled:opacity-50"
           />
           <div className="flex justify-between text-xs text-ink-muted">
             <span>0 · rules only</span>

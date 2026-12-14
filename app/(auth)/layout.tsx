@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <AuthBrandPanel />
       </div>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-[420px]">
+        <div className="w-full max-w-105">
           <Logo href={routes.auth.login} className="mb-8 inline-flex lg:hidden [&_img]:h-8 [&_img]:w-auto" />
           {children}
         </div>

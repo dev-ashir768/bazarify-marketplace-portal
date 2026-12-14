@@ -57,8 +57,8 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
           </AvatarFallback>
         </Avatar>
         <span className="hidden min-w-0 flex-col items-start text-left sm:flex">
-          <span className="max-w-[10rem] truncate text-sm font-medium leading-tight text-ink">{displayName}</span>
-          <span className="max-w-[10rem] truncate text-xs leading-tight text-ink-muted">{role}</span>
+          <span className="max-w-40 truncate text-sm font-medium leading-tight text-ink">{displayName}</span>
+          <span className="max-w-40 truncate text-xs leading-tight text-ink-muted">{role}</span>
         </span>
         <ChevronsUpDown className="hidden size-3.5 shrink-0 text-ink-muted sm:block" />
       </PopoverTrigger>

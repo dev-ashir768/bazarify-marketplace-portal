@@ -78,7 +78,7 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
           value={limit}
           disabled={!canManage}
           onChange={(e) => setLimit(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
-          className="max-w-[12rem]"
+          className="max-w-48"
         />
         {canManage && (
           <div className="flex justify-end">
