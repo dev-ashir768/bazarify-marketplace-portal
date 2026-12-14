@@ -7,7 +7,7 @@ import { RefreshCw } from "lucide-react";
 import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,14 +89,19 @@ function Directory({ source }: { source: Source }) {
     onError: (e) => toast.add({ title: "Couldn't start refresh", description: toApiError(e).display, type: "error" }),
   });
 
-  const filterControls = (
+  const filterValues = {
+    q: filters.q,
+    products: hp === "all" ? undefined : hp,
+    imported: url.get("imported"),
+  };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
-      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Vendor, OR-number, store or domain" />
+      <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Vendor, OR-number, store or domain" />
       <SelectFilter
         label="Products"
         allLabel="All vendors"
-        value={hp === "all" ? undefined : hp}
-        onChange={(v) => url.set({ products: v ?? "all" })}
+        value={f.values.products}
+        onChange={(v) => f.set("products", v)}
         options={[
           { value: "yes", label: "With products" },
           { value: "no", label: "Without products" },
@@ -105,8 +110,8 @@ function Directory({ source }: { source: Source }) {
       <SelectFilter
         label="Imported"
         allLabel="Imported or not"
-        value={url.get("imported")}
-        onChange={(imported) => url.set({ imported })}
+        value={f.values.imported}
+        onChange={(imported) => f.set("imported", imported)}
         options={[
           { value: "yes", label: "Imported" },
           { value: "no", label: "Not imported" },
@@ -143,7 +148,15 @@ function Directory({ source }: { source: Source }) {
       ) : (
         <DataTable
           persistKey="vendor-directory"
-          toolbar={filterControls}
+          toolbar={renderFilters}
+          filterValues={filterValues}
+          onApplyFilters={(next) =>
+            url.set({
+              q: next.q,
+              products: next.products ?? "all",
+              imported: next.imported,
+            })
+          }
           columns={columns}
           data={vendors.data?.items}
           getRowId={(v) => v.id}
@@ -151,6 +164,8 @@ function Directory({ source }: { source: Source }) {
           emptyMessage={source.last_refreshed_at ? "No vendors match." : "The vendor list hasn't been loaded yet. Click Refresh list."}
           isLoading={vendors.isLoading}
           isFetching={vendors.isFetching}
+          onRefetch={() => vendors.refetch()}
+          activeFilterCount={[filters.q, hp !== "yes" ? hp : undefined, url.get("imported")].filter(Boolean).length}
           pagination={{ total: vendors.data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

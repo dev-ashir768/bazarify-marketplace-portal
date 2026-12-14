@@ -6,7 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { FloatingSelect } from "@/components/shared/floating-select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
@@ -97,7 +97,7 @@ function BulkCategoryBar({ ids, onDone }: { ids: string[]; onDone: () => void })
         value={category ?? ""}
         onChange={setCategory}
         portalMenu
-        className="w-full sm:w-72"
+        className="w-full"
       />
       <Button disabled={!category || apply.isPending} onClick={() => category && apply.mutate(category)}>
         Apply
@@ -137,14 +137,21 @@ export function ProductsList() {
   const stores = useQuery({ queryKey: queryKeys.catalog.stores(storeFilter), queryFn: () => listStores(storeFilter), staleTime: 5 * 60_000 });
   const { options: categoryOpts } = useCategoryOptions();
 
-  const filterControls = (
+  const filterValues = {
+    q: filters.q,
+    status: filters.status,
+    vendor: filters.provider_id,
+    store: filters.store_id,
+    category,
+  };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
-      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Title, SKU or barcode" />
+      <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Title, SKU or barcode" />
       <SelectFilter
         label="Status"
         allLabel="All statuses"
-        value={filters.status}
-        onChange={(status) => url.set({ status })}
+        value={f.values.status}
+        onChange={(status) => f.set("status", status)}
         options={[
           { value: "active", label: "Active" },
           { value: "inactive", label: "Inactive (no offers)" },
@@ -155,26 +162,28 @@ export function ProductsList() {
       <SelectFilter
         label="Vendor"
         allLabel="All vendors"
-        value={filters.provider_id}
-        onChange={(vendor) => url.set({ vendor })}
+        value={f.values.vendor}
+        onChange={(vendor) => f.set("vendor", vendor)}
         options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
       />
       <SelectFilter
         label="Store"
         allLabel="All stores"
-        value={filters.store_id}
-        onChange={(store) => url.set({ store })}
+        value={f.values.store}
+        onChange={(store) => f.set("store", store)}
         options={(stores.data?.items ?? []).map((s) => ({ value: s.id, label: s.name }))}
       />
       <SelectFilter
         label="Category"
         allLabel="All categories"
-        value={category}
-        onChange={(category) => url.set({ category })}
+        value={f.values.category}
+        onChange={(category) => f.set("category", category)}
         options={[{ value: UNCATEGORIZED, label: "Uncategorized" }, ...categoryOpts]}
       />
     </>
   );
+
+  const activeFilterCount = Object.values(filterValues).filter(Boolean).length;
 
   return (
     <div>
@@ -184,25 +193,48 @@ export function ProductsList() {
       />
       {error ? (
         <>
-          <FilterBar>{filterControls}</FilterBar>
+          <FilterBar>
+            {renderFilters({
+              values: filterValues,
+              set: (key, value) => url.set({ [key]: value }),
+            })}
+          </FilterBar>
           <QueryError error={error} onRetry={() => refetch()} />
         </>
       ) : (
         <>
-        {selected.length > 0 && <BulkCategoryBar ids={selected} onDone={() => setSelected([])} />}
-        <DataTable
-          persistKey="products"
-          selection={canManage ? { selected, onChange: setSelected } : undefined}
-          toolbar={filterControls}
-          columns={columns}
-          data={data?.items}
-          getRowId={(p) => p.id}
-          rowHref={(p) => `${portalHref("/catalog/products")}/${p.id}`}
-          emptyMessage="No products match."
-          isLoading={isLoading}
-          isFetching={isFetching}
-          pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
-        />
+          {selected.length > 0 && <BulkCategoryBar ids={selected} onDone={() => setSelected([])} />}
+          <DataTable
+            persistKey="products"
+            selection={canManage ? { selected, onChange: setSelected } : undefined}
+            toolbar={renderFilters}
+            filterValues={filterValues}
+            onApplyFilters={(next) =>
+              url.set({
+                q: next.q,
+                status: next.status,
+                vendor: next.vendor,
+                store: next.store,
+                category: next.category,
+              })
+            }
+            columns={columns}
+            data={data?.items}
+            getRowId={(p) => p.id}
+            rowHref={(p) => `${portalHref("/catalog/products")}/${p.id}`}
+            emptyMessage="No products match."
+            isLoading={isLoading}
+            isFetching={isFetching}
+            onRefetch={() => refetch()}
+            activeFilterCount={activeFilterCount}
+            pagination={{
+              total: data?.total,
+              limit: filters.limit,
+              offset: filters.offset,
+              onOffset: (offset) => url.set({ offset }, { resetOffset: false }),
+              onLimit: (limit) => url.set({ limit }),
+            }}
+          />
         </>
       )}
     </div>

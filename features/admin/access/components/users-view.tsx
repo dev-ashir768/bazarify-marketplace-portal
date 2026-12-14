@@ -8,7 +8,7 @@ import { OutlinedInput } from "@/components/shared/outlined-field";
 import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -174,10 +174,17 @@ export function UsersView() {
     { key: "status", header: "Status", cell: (u) => <StatusBadge status={u.is_active ? "active" : "inactive"} /> },
     { key: "joined", header: "Joined", cell: (u) => <span className="text-ink-muted">{formatDateTime(u.created_at)}</span> },
   ];
-  const filterControls = (
+  const filterValues = { q: filters.q, role: filters.role };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
-      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Name or email" />
-      <SelectFilter label="Role" allLabel="All roles" value={filters.role} onChange={(role) => url.set({ role })} options={(roles.data ?? []).map((r) => ({ value: r.name, label: r.name }))} />
+      <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Name or email" />
+      <SelectFilter
+        label="Role"
+        allLabel="All roles"
+        value={f.values.role}
+        onChange={(role) => f.set("role", role)}
+        options={(roles.data ?? []).map((r) => ({ value: r.name, label: r.name }))}
+      />
     </>
   );
 
@@ -199,7 +206,9 @@ export function UsersView() {
       ) : (
         <DataTable
           persistKey="users"
-          toolbar={filterControls}
+          toolbar={renderFilters}
+          filterValues={filterValues}
+          onApplyFilters={(next) => url.set({ q: next.q, role: next.role })}
           columns={columns}
           data={users.data?.items}
           getRowId={(u) => u.id}
@@ -207,6 +216,8 @@ export function UsersView() {
           emptyMessage="No users match."
           isLoading={users.isLoading}
           isFetching={users.isFetching}
+          onRefetch={() => users.refetch()}
+          activeFilterCount={[filters.q, filters.role].filter(Boolean).length}
           pagination={{ total: users.data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

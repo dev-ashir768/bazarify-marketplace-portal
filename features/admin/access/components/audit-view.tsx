@@ -6,7 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -74,21 +74,26 @@ export function AuditView() {
     queryFn: () => listAuditLogs(filters),
     placeholderData: keepPreviousData,
   });
-  const filterControls = (
+  const filterValues = {
+    resource: filters.resource_type,
+    id: filters.resource_id,
+    since: filters.since,
+  };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
       <SelectFilter
         label="Resource"
         allLabel="All resources"
-        value={filters.resource_type}
-        onChange={(resource) => url.set({ resource })}
+        value={f.values.resource}
+        onChange={(resource) => f.set("resource", resource)}
         options={RESOURCES.map((r) => ({ value: r, label: r }))}
       />
-      <SearchFilter value={filters.resource_id} onChange={(id) => url.set({ id })} placeholder="Resource id" />
+      <SearchFilter value={f.values.id} onChange={(id) => f.set("id", id)} placeholder="Resource id" />
       <SelectFilter
         label="Since"
         allLabel="Any time"
-        value={filters.since}
-        onChange={(since) => url.set({ since })}
+        value={f.values.since}
+        onChange={(since) => f.set("since", since)}
         options={[
           { value: daysAgo(1), label: "Last 24 hours" },
           { value: daysAgo(7), label: "Last 7 days" },
@@ -103,13 +108,20 @@ export function AuditView() {
       <PageHeader title="Audit log" description="Every change made in the portal: who, what, when and the result. Secrets are masked." />
       {error ? (
         <>
-          <FilterBar>{filterControls}</FilterBar>
+          <FilterBar>
+            {renderFilters({
+              values: filterValues,
+              set: (key, value) => url.set({ [key]: value }),
+            })}
+          </FilterBar>
           <QueryError error={error} onRetry={() => refetch()} />
         </>
       ) : (
         <DataTable
           persistKey="audit-log"
-          toolbar={filterControls}
+          toolbar={renderFilters}
+          filterValues={filterValues}
+          onApplyFilters={(next) => url.set({ resource: next.resource, id: next.id, since: next.since })}
           columns={columns}
           data={data?.items}
           getRowId={(l) => String(l.id)}
@@ -117,6 +129,8 @@ export function AuditView() {
           emptyMessage="No changes recorded."
           isLoading={isLoading}
           isFetching={isFetching}
+          onRefetch={() => refetch()}
+          activeFilterCount={[filters.resource_type, filters.resource_id, filters.since].filter(Boolean).length}
           pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

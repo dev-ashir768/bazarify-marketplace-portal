@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { portalHref } from "@/config/routes";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -60,21 +60,22 @@ export function OrdersList() {
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
 
-  const filterControls = (
+  const filterValues = { q: filters.q, status: filters.status, vendor: filters.provider_id };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
-      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Order number, phone or name" />
+      <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Order number, phone or name" />
       <SelectFilter
         label="Status"
         allLabel="All statuses"
-        value={filters.status}
-        onChange={(status) => url.set({ status })}
+        value={f.values.status}
+        onChange={(status) => f.set("status", status)}
         options={STATUSES.map((s) => ({ value: s, label: humanize(s) }))}
       />
       <SelectFilter
         label="Vendor"
         allLabel="All vendors"
-        value={filters.provider_id}
-        onChange={(vendor) => url.set({ vendor })}
+        value={f.values.vendor}
+        onChange={(vendor) => f.set("vendor", vendor)}
         options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
       />
     </>
@@ -85,13 +86,20 @@ export function OrdersList() {
       <PageHeader title="Orders" description="Every checkout, split into one order per vendor (cash on delivery)." />
       {error ? (
         <>
-          <FilterBar>{filterControls}</FilterBar>
+          <FilterBar>
+            {renderFilters({
+              values: filterValues,
+              set: (key, value) => url.set({ [key]: value }),
+            })}
+          </FilterBar>
           <QueryError error={error} onRetry={() => refetch()} />
         </>
       ) : (
         <DataTable
           persistKey="orders"
-          toolbar={filterControls}
+          toolbar={renderFilters}
+          filterValues={filterValues}
+          onApplyFilters={(next) => url.set({ q: next.q, status: next.status, vendor: next.vendor })}
           columns={columns}
           data={data?.items}
           getRowId={(o) => o.id}
@@ -99,6 +107,8 @@ export function OrdersList() {
           emptyMessage={filters.q || filters.status || filters.provider_id ? "No orders match these filters." : "No orders yet."}
           isLoading={isLoading}
           isFetching={isFetching}
+          onRefetch={() => refetch()}
+          activeFilterCount={[filters.q, filters.status, filters.provider_id].filter(Boolean).length}
           pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

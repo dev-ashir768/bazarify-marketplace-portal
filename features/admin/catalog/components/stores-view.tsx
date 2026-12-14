@@ -8,7 +8,7 @@ import { OutlinedInput, OutlinedTextarea } from "@/components/shared/outlined-fi
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { Button } from "@/components/ui/button";
@@ -139,14 +139,15 @@ export function StoresView() {
     const byId = new Map(categoryOpts.map((o) => [o.value, o.label]));
     return columnsFor((id) => (id ? (byId.get(id) ?? "…") : "—"));
   }, [categoryOpts]);
-  const filterControls = (
+  const filterValues = { q: filters.q, status: filters.status, vendor: filters.provider_id };
+  const renderFilters = (f: DataTableFilterApi) => (
     <>
-      <SearchFilter value={filters.q} onChange={(q) => url.set({ q })} placeholder="Store name" />
+      <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Store name" />
       <SelectFilter
         label="Status"
         allLabel="All statuses"
-        value={filters.status}
-        onChange={(status) => url.set({ status })}
+        value={f.values.status}
+        onChange={(status) => f.set("status", status)}
         options={[
           { value: "active", label: "Active" },
           { value: "hidden", label: "Hidden by admin" },
@@ -156,8 +157,8 @@ export function StoresView() {
       <SelectFilter
         label="Vendor"
         allLabel="All vendors"
-        value={filters.provider_id}
-        onChange={(vendor) => url.set({ vendor })}
+        value={f.values.vendor}
+        onChange={(vendor) => f.set("vendor", vendor)}
         options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
       />
     </>
@@ -171,13 +172,20 @@ export function StoresView() {
       />
       {error ? (
         <>
-          <FilterBar>{filterControls}</FilterBar>
+          <FilterBar>
+            {renderFilters({
+              values: filterValues,
+              set: (key, value) => url.set({ [key]: value }),
+            })}
+          </FilterBar>
           <QueryError error={error} onRetry={() => refetch()} />
         </>
       ) : (
         <DataTable
           persistKey="stores"
-          toolbar={filterControls}
+          toolbar={renderFilters}
+          filterValues={filterValues}
+          onApplyFilters={(next) => url.set({ q: next.q, status: next.status, vendor: next.vendor })}
           columns={columns}
           data={data?.items}
           getRowId={(s) => s.id}
@@ -185,6 +193,8 @@ export function StoresView() {
           emptyMessage="No stores."
           isLoading={isLoading}
           isFetching={isFetching}
+          onRefetch={() => refetch()}
+          activeFilterCount={[filters.q, filters.status, filters.provider_id].filter(Boolean).length}
           pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

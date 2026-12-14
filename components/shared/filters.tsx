@@ -22,6 +22,9 @@ export function SearchFilter({
 }) {
   const [text, setText] = useState(value ?? "");
   useEffect(() => {
+    setText(value ?? "");
+  }, [value]);
+  useEffect(() => {
     const t = setTimeout(() => {
       if ((text.trim() || undefined) !== (value || undefined)) onChange(text.trim() || undefined);
     }, 300);
@@ -29,7 +32,7 @@ export function SearchFilter({
   }, [text, value, onChange]);
   const id = `search-${placeholder.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <FieldShell label={placeholder} name={id} className={cn("w-full sm:w-72", className)}>
+    <FieldShell label={placeholder} name={id} className={cn("w-full", className)}>
       <input
         id={id}
         type="search"
@@ -78,7 +81,7 @@ export function SelectFilter({
       onChange={onChange}
       placeholder={allLabel}
       portalMenu
-      className={cn("w-full sm:w-56", className)}
+      className={cn("w-full", className)}
     />
   );
 }

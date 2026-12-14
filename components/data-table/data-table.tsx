@@ -16,7 +16,11 @@ import { cn } from "@/lib/utils";
 
 import { useAppTable } from "./data-table-features";
 import { DataTablePagination, type ServerPagination } from "./data-table-pagination";
-import { DataTableToolbar } from "./data-table-toolbar";
+import {
+  DataTableToolbar,
+  type DataTableFilterApi,
+  type DataTableFilterValues,
+} from "./data-table-toolbar";
 import { getPinningClassName, getPinningStyle } from "./pinning-styles";
 import { createSelectColumn } from "./data-table-select-column";
 import { toColumnDefs, type AnyColumn, type Column } from "./simple-columns";
@@ -36,8 +40,12 @@ type DataTableProps<TData extends RowData> = {
    * loaded rows, and sorting/column filters are off (they would only apply to one page).
    */
   pagination?: ServerPagination;
-  /** Filters for this table, shown in the toolbar in place of the quick search. */
-  toolbar?: React.ReactNode;
+  /** Filters for this table, shown in a sheet behind the filter icon. */
+  toolbar?: React.ReactNode | ((api: DataTableFilterApi) => React.ReactNode);
+  /** Committed filter values; paired with `onApplyFilters` for draft Apply / Cancel. */
+  filterValues?: DataTableFilterValues;
+  /** Commit draft filters from the sheet Apply button. */
+  onApplyFilters?: (values: DataTableFilterValues) => void;
   searchPlaceholder?: string;
   exportFilename?: string;
   /** Small embedded table: no toolbar, no footer, every row shown. */
@@ -49,6 +57,10 @@ type DataTableProps<TData extends RowData> = {
   isLoading?: boolean;
   /** Refetching with rows already shown: they dim instead of turning into skeletons. */
   isFetching?: boolean;
+  /** Wired to the toolbar refresh icon (TanStack `refetch`). */
+  onRefetch?: () => void;
+  /** Active filter count shown on the filter icon badge. */
+  activeFilterCount?: number;
   emptyMessage?: React.ReactNode;
   className?: string;
   /** Checkbox column; selected row ids (from getRowId) are owned by the caller. */
@@ -79,6 +91,8 @@ export function DataTable<TData extends RowData>({
   getRowId,
   pagination: server,
   toolbar,
+  filterValues,
+  onApplyFilters,
   searchPlaceholder,
   exportFilename,
   compact = false,
@@ -87,6 +101,8 @@ export function DataTable<TData extends RowData>({
   rowHref,
   isLoading = false,
   isFetching = false,
+  onRefetch,
+  activeFilterCount,
   emptyMessage = "No results found.",
   className,
   selection,
@@ -191,9 +207,14 @@ export function DataTable<TData extends RowData>({
           <div className="border-b border-border px-4 py-3">
             <DataTableToolbar
               filters={toolbar}
+              filterValues={filterValues}
+              onApplyFilters={onApplyFilters}
               showSearch={!serverMode && !toolbar}
               searchPlaceholder={searchPlaceholder}
               exportFilename={exportFilename ?? persistKey}
+              onRefetch={onRefetch}
+              isFetching={isFetching}
+              activeFilterCount={activeFilterCount}
             />
           </div>
         )}
