@@ -92,7 +92,17 @@ export function AdminHeader() {
         </Breadcrumb>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <UserMenu name={me?.full_name || me?.email || ""} email={me?.email ?? ""} />
+          <UserMenu
+            name={me?.full_name || me?.email || ""}
+            email={me?.email ?? ""}
+            role={
+              me
+                ? me.is_super_admin
+                  ? "Super admin"
+                  : me.roles.filter((r) => r !== "customer").join(", ") || "Staff"
+                : ""
+            }
+          />
         </div>
       </header>
 

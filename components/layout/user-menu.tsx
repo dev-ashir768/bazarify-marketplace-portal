@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, UserRound } from "lucide-react";
+import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -19,17 +19,18 @@ import { Separator } from "@/components/ui/separator";
 import { routes } from "@/config/routes";
 import { logout } from "@/services/auth.service";
 
-type UserMenuProps = { name: string; email: string };
+type UserMenuProps = { name: string; email: string; role: string };
 
 function initialsOf(name: string): string {
   const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
   return (parts.slice(0, 2).map((p) => p[0]).join("") || "?").toUpperCase();
 }
 
-export function UserMenu({ name, email }: UserMenuProps) {
+export function UserMenu({ name, email, role }: UserMenuProps) {
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
-  const initials = initialsOf(name || email);
+  const displayName = name || email;
+  const initials = initialsOf(displayName);
 
   async function signOut() {
     setSigningOut(true);
@@ -45,7 +46,7 @@ export function UserMenu({ name, email }: UserMenuProps) {
           <Button
             type="button"
             variant="ghost"
-            className="size-10 rounded-full p-0 hover:bg-surface"
+            className="h-10 gap-2 rounded-full px-1.5 hover:bg-surface sm:pr-2.5"
             aria-label="Open account menu"
           />
         }
@@ -55,6 +56,11 @@ export function UserMenu({ name, email }: UserMenuProps) {
             {initials}
           </AvatarFallback>
         </Avatar>
+        <span className="hidden min-w-0 flex-col items-start text-left sm:flex">
+          <span className="max-w-[10rem] truncate text-sm font-medium leading-tight text-ink">{displayName}</span>
+          <span className="max-w-[10rem] truncate text-xs leading-tight text-ink-muted">{role}</span>
+        </span>
+        <ChevronsUpDown className="hidden size-3.5 shrink-0 text-ink-muted sm:block" />
       </PopoverTrigger>
 
       <PopoverContent
@@ -63,9 +69,10 @@ export function UserMenu({ name, email }: UserMenuProps) {
         className="w-64 gap-0 rounded-md border border-border bg-background p-0 shadow-none ring-0"
       >
         <PopoverHeader className="gap-0.5 px-3 py-3">
-          <PopoverTitle className="truncate text-sm font-semibold text-ink">{name}</PopoverTitle>
+          <PopoverTitle className="truncate text-sm font-semibold text-ink">{displayName}</PopoverTitle>
           <PopoverDescription className="text-xs text-ink-muted">
             {email}
+            {role ? ` · ${role}` : ""}
           </PopoverDescription>
         </PopoverHeader>
 

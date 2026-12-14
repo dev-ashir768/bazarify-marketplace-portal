@@ -101,14 +101,17 @@ export function AdminSidebarNav({
   return (
     <>
       <nav
-        className={cn("flex flex-1 flex-col gap-1 overflow-y-auto pb-4", collapsed ? "px-2" : "px-3")}
+        className={cn(
+          "flex flex-1 flex-col gap-1 overflow-y-auto pb-4",
+          collapsed ? "px-2 pt-2" : "px-3 pt-2",
+        )}
         aria-label="Main"
       >
         {isLoading &&
           Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className={cn("rounded-xl", collapsed ? "mx-auto size-9" : "h-9 w-full")} />
           ))}
-        {me?.menus.map((node) =>
+        {me?.menus.map((node, index) =>
           node.path ? (
             <NavLink
               key={node.id}
@@ -118,13 +121,13 @@ export function AdminSidebarNav({
               onNavigate={onNavigate}
             />
           ) : (
-            <div key={node.id} className={cn(collapsed ? "pt-2" : "pt-3")}>
+            <div key={node.id} className={cn(index > 0 && (collapsed ? "pt-2" : "pt-3"))}>
               {!collapsed && (
                 <p className="flex items-center gap-3 px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase">
                   {node.title}
                 </p>
               )}
-              {collapsed && <div className="mx-auto mb-1 h-px w-6 bg-sidebar-border" aria-hidden />}
+              {collapsed && index > 0 && <div className="mx-auto mb-1 h-px w-6 bg-sidebar-border" aria-hidden />}
               {(node.children ?? []).map((child) =>
                 child.path ? (
                   <NavLink
@@ -156,7 +159,7 @@ export function AdminSidebarNav({
 function SidebarBrand({ collapsed }: { collapsed: boolean }) {
   if (collapsed) {
     return (
-      <div className="flex min-h-16 shrink-0 items-center justify-center border-b border-sidebar-border px-2 py-4">
+      <div className="flex h-16 shrink-0 items-center justify-center border-b border-sidebar-border px-2">
         <Link href={routes.admin.home} aria-label={`${siteConfig.name} home`} className="flex size-9 items-center justify-center">
           <Image src="/images/brand/favicon-colored.png" alt="" width={28} height={28} priority />
         </Link>
@@ -165,7 +168,7 @@ function SidebarBrand({ collapsed }: { collapsed: boolean }) {
   }
 
   return (
-    <div className="flex min-h-16 shrink-0 items-center border-b border-sidebar-border px-4 py-4">
+    <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-4">
       <Logo href={routes.admin.home} className="min-w-0 [&_img]:h-8 [&_img]:w-auto" />
     </div>
   );
