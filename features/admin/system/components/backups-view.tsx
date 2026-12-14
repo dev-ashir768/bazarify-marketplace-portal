@@ -30,7 +30,12 @@ export function BackupsView() {
     mutationFn: requestBackup,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.system.backups() });
-      toast.add({ title: "Backup requested", description: "The backup service starts within ~30 seconds; it appears here when done.", type: "success" });
+      toast.add({
+        title: "Backup requested",
+        description:
+          "On the server the backup service picks this up within ~30s. Locally (`make infra`) that service isn't running — the request clears after 2 minutes if nothing appears.",
+        type: "success",
+      });
     },
     onError: (e) => toast.add({ title: "Couldn't request", description: toApiError(e).display, type: "error" }),
   });
@@ -77,7 +82,7 @@ export function BackupsView() {
           columns={columns}
           data={data?.backups}
           getRowId={(b) => b.name}
-          emptyMessage="No backups yet. On the server they run daily; locally there is no backup service."
+          emptyMessage="No backups yet. Production runs them daily via the Docker `backup` service. Local `make infra` does not start that service, so “Back up now” will not create a file here."
           isLoading={isLoading}
         />
       )}
