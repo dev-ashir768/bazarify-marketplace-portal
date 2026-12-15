@@ -21,6 +21,7 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
   const qc = useQueryClient();
   const [weights, setWeights] = useState<Record<string, number>>(() => ({ ...defaults, ...(rule?.weights ?? {}) }));
   const [active, setActive] = useState(rule?.is_active ?? true);
+  const [categoryId, setCategoryId] = useState("");
   const categories = useQuery({ queryKey: queryKeys.catalog.categories(), queryFn: listCategories, enabled: !rule });
   const save = useMutation({
     mutationFn: async (f: { name: string; description: string; category_id: string }) => {
@@ -56,7 +57,7 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
             save.mutate({
               name: String(f.get("name")).trim(),
               description: String(f.get("description") ?? "").trim(),
-              category_id: String(f.get("category_id") ?? ""),
+              category_id: categoryId,
             });
           }}
         >
@@ -66,7 +67,8 @@ export function RuleDialog({ rule, defaults, onClose }: { rule: RankingRule | nu
             <FloatingSelect
               label="Applies to"
               name="category_id"
-              defaultValue=""
+              value={categoryId}
+              onChange={(v) => setCategoryId(v ?? "")}
               options={(categories.data ?? []).map((c) => ({ value: c.id, label: c.path.split("/").join(" › ") }))}
               placeholder="Default (all categories)"
             />

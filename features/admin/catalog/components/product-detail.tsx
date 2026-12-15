@@ -61,6 +61,7 @@ function EditCard({ p }: { p: AdminProductDetail }) {
   const canManage = useCan("catalog:manage");
   const save = useSave(p.id);
   const categories = useQuery({ queryKey: queryKeys.catalog.categories(), queryFn: listCategories, staleTime: 10 * 60_000 });
+  const [categoryId, setCategoryId] = useState(p.category?.id ?? "");
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -68,7 +69,7 @@ function EditCard({ p }: { p: AdminProductDetail }) {
     const body: ProductUpdate = {};
     const title = String(f.get("title")).trim();
     const description = String(f.get("description")).trim();
-    const category = String(f.get("category_id")) || null;
+    const category = categoryId.trim() || null;
     const weight = String(f.get("weight_grams")) === "" ? null : Number(f.get("weight_grams"));
     if (title !== p.title) body.title = title;
     if (description !== (p.description ?? "")) body.description = description || null;
@@ -106,13 +107,14 @@ function EditCard({ p }: { p: AdminProductDetail }) {
             ))}
           </div>
         )}
-        <form key={p.updated_at} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <fieldset disabled={!canManage} className="contents">
             <OutlinedInput label="Title" id="title" name="title" defaultValue={p.title} required maxLength={300} className="sm:col-span-2" />
             <FloatingSelect
               label="Category"
               name="category_id"
-              defaultValue={p.category?.id ?? ""}
+              value={categoryId}
+              onChange={(v) => setCategoryId(v ?? "")}
               options={categoryOptions(categories.data ?? [])}
               placeholder="No category"
               isDisabled={!canManage}
@@ -235,7 +237,7 @@ export function ProductDetail({ id }: { id: string }) {
       )}
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <EditCard p={p} />
+        <EditCard key={p.updated_at} p={p} />
         <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
           <CardHeader>
             <CardTitle className="text-base">Details</CardTitle>

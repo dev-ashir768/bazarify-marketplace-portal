@@ -38,6 +38,8 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
   const refresh = useRefresh();
   const permissions = useQuery({ queryKey: queryKeys.access.permissions(), queryFn: listPermissions });
   const [icon, setIcon] = useState(menu?.icon ?? "");
+  const [permissionCode, setPermissionCode] = useState(menu?.permission_code ?? "");
+  const [parent, setParent] = useState((menu ? findParent(all, menu.id) : parentId) ?? "");
   const save = useMutation({
     mutationFn: (f: FormData) => {
       const body = {
@@ -45,8 +47,8 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
         title: String(f.get("title")).trim(),
         icon: String(f.get("icon")).trim() || null,
         path: String(f.get("path")).trim() || null,
-        permission_code: String(f.get("permission_code")) || null,
-        parent_id: String(f.get("parent_id")) || null,
+        permission_code: permissionCode.trim() || null,
+        parent_id: parent.trim() || null,
       };
       return menu ? updateMenu(menu.id, body) : createMenu({ ...body, sort_order: 999, is_active: true });
     },
@@ -89,14 +91,16 @@ function MenuDialog({ menu, parentId, all, onClose }: { menu: Menu | null; paren
           <FloatingSelect
             label="Visible with permission"
             name="permission_code"
-            defaultValue={menu?.permission_code ?? ""}
+            value={permissionCode}
+            onChange={(v) => setPermissionCode(v ?? "")}
             options={(permissions.data ?? []).map((p) => ({ value: p.code, label: p.code }))}
             placeholder="Everyone in the portal"
           />
           <FloatingSelect
             label="Inside"
             name="parent_id"
-            defaultValue={(menu ? findParent(all, menu.id) : parentId) ?? ""}
+            value={parent}
+            onChange={(v) => setParent(v ?? "")}
             options={parents.map(({ node, depth }) => ({ value: node.id, label: `${"— ".repeat(depth)}${node.title}` }))}
             placeholder="Top level"
           />
