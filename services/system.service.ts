@@ -41,7 +41,10 @@ export async function getRetention() {
   return (await apiClient.get<Retention>("/admin/system/retention")).data;
 }
 
-export type SearchStatus = Schema<"SearchStatus">;
+export type SearchStatus = Schema<"SearchStatus"> & {
+  read_only_blocked?: boolean;
+  unused_index_count?: number;
+};
 export async function getSearchStatus() {
   return (await apiClient.get<SearchStatus>("/admin/search/status")).data;
 }
