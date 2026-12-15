@@ -68,7 +68,8 @@ function Directory({ source }: { source: Source }) {
     placeholderData: keepPreviousData,
   });
 
-  // While a refresh runs in the background, poll the source until it reports a newer refresh.
+  // Poll until last_refreshed_at advances (success) or last_refresh_error is set again (this attempt failed).
+  // Prior failures used to block polling via `!last_refresh_error`, so "Refresh list" looked dead after a fail.
   const refreshing =
     waitingSince !== null && !((source.last_refreshed_at ?? "") > waitingSince) && !source.last_refresh_error;
   useEffect(() => {
@@ -77,15 +78,27 @@ function Directory({ source }: { source: Source }) {
     return () => clearInterval(t);
   }, [refreshing, qc]);
   useEffect(() => {
-    if (waitingSince !== null && (source.last_refreshed_at ?? "") > waitingSince) {
+    if (waitingSince === null) return;
+    if ((source.last_refreshed_at ?? "") > waitingSince) {
+      setWaitingSince(null);
       qc.invalidateQueries({ queryKey: ["sources", "vendors"] });
       toast.add({ title: "Vendor list updated", description: `${formatNumber(source.vendor_count)} vendors`, type: "success" });
     }
   }, [source.last_refreshed_at, source.vendor_count, waitingSince, qc]);
+  useEffect(() => {
+    if (waitingSince !== null && source.last_refresh_error) setWaitingSince(null);
+  }, [source.last_refresh_error, waitingSince]);
 
   const refresh = useMutation({
     mutationFn: () => refreshSource(source.id),
-    onSuccess: () => setWaitingSince(source.last_refreshed_at ?? ""),
+    onSuccess: () => {
+      setWaitingSince(source.last_refreshed_at ?? "");
+      // API clears last_refresh_error when the job is queued; update cache so polling starts immediately.
+      qc.setQueryData<Source[]>(queryKeys.sources.list(), (prev) =>
+        prev?.map((s) => (s.id === source.id ? { ...s, last_refresh_error: null } : s)),
+      );
+      void qc.invalidateQueries({ queryKey: queryKeys.sources.list() });
+    },
     onError: (e) => toast.add({ title: "Couldn't start refresh", description: toApiError(e).display, type: "error" }),
   });
 
