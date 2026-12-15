@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 type BaseProps = {
@@ -137,6 +142,53 @@ export function OutlinedTextarea({
         className={cn(outlinedControlClass, "block h-auto min-h-20 resize-y pt-5 pb-3 leading-relaxed")}
         {...props}
       />
+    </FieldShell>
+  );
+}
+
+type PasswordProps = BaseProps &
+  Omit<React.ComponentProps<"input">, "name" | "type"> & {
+    autoComplete?: "current-password" | "new-password" | "password";
+  };
+
+/** Outlined password field with show/hide toggle (login, reset, profile). */
+export function OutlinedPasswordInput({
+  label,
+  name,
+  error,
+  hint,
+  className,
+  id,
+  placeholder = " ",
+  autoComplete = "current-password",
+  ...props
+}: PasswordProps) {
+  const [visible, setVisible] = useState(false);
+  const inputId = id ?? name;
+  return (
+    <FieldShell label={label} name={name} error={error} hint={hint} htmlFor={inputId} className={className}>
+      <div className="relative">
+        <input
+          id={inputId}
+          name={name}
+          type={visible ? "text" : "password"}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
+          className={cn(outlinedControlClass, "pr-11")}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted transition-colors hover:text-ink"
+          aria-label={visible ? "Hide password" : "Show password"}
+          tabIndex={-1}
+        >
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </button>
+      </div>
     </FieldShell>
   );
 }

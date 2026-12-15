@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 
-import { OutlinedInput } from "@/components/shared/outlined-field";
+import { OutlinedInput, OutlinedPasswordInput } from "@/components/shared/outlined-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/hooks/use-session";
+import { changePasswordSchema, fieldErrors, firstZodMessage } from "@/features/auth/schemas";
 import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
 import { changePassword, updateProfile } from "@/services/auth.service";
@@ -27,6 +28,7 @@ export function ProfileView() {
   const [savingName, setSavingName] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
+  const [pwErrors, setPwErrors] = useState<Record<string, string>>({});
 
   async function onName(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,12 +48,21 @@ export function ProfileView() {
     event.preventDefault();
     const formEl = event.currentTarget;
     const form = new FormData(formEl);
-    const next = String(form.get("new_password") ?? "");
-    if (next !== String(form.get("confirm") ?? "")) return setPwError("New passwords don't match.");
+    const parsed = changePasswordSchema.safeParse({
+      current_password: String(form.get("current_password") ?? ""),
+      new_password: String(form.get("new_password") ?? ""),
+      confirm: String(form.get("confirm") ?? ""),
+    });
+    if (!parsed.success) {
+      setPwErrors(fieldErrors(parsed.error));
+      setPwError(firstZodMessage(parsed.error));
+      return;
+    }
+    setPwErrors({});
     setPwError(null);
     setSavingPw(true);
     try {
-      await changePassword(String(form.get("current_password") ?? ""), next);
+      await changePassword(parsed.data.current_password, parsed.data.new_password);
       formEl.reset();
       toast.add({ title: "Password changed", description: "Other devices have been signed out.", type: "success" });
     } catch (err) {
@@ -88,10 +99,26 @@ export function ProfileView() {
           <CardDescription>You stay signed in here; every other device is signed out.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onPassword} className="grid gap-4">
-            <OutlinedInput label="Current password" name="current_password" type="password" autoComplete="current-password" required />
-            <OutlinedInput label="New password" name="new_password" type="password" autoComplete="new-password" minLength={8} required />
-            <OutlinedInput label="Confirm new password" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+          <form onSubmit={onPassword} className="grid gap-4" noValidate>
+            <OutlinedPasswordInput
+              label="Current password"
+              name="current_password"
+              autoComplete="current-password"
+              error={pwErrors.current_password}
+            />
+            <OutlinedPasswordInput
+              label="New password"
+              name="new_password"
+              autoComplete="new-password"
+              error={pwErrors.new_password}
+              hint="At least 8 characters (max 128)."
+            />
+            <OutlinedPasswordInput
+              label="Confirm new password"
+              name="confirm"
+              autoComplete="new-password"
+              error={pwErrors.confirm}
+            />
             {pwError && <Alert>{pwError}</Alert>}
             <Button type="submit" disabled={savingPw} className="h-11 justify-self-start">
               {savingPw ? <LoaderCircle className="size-4 animate-spin" /> : "Change password"}

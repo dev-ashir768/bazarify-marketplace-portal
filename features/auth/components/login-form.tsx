@@ -4,20 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 
-import {
-  FieldShell,
-  OutlinedInput,
-  outlinedControlClass,
-} from "@/components/shared/outlined-field";
+import { OutlinedInput, OutlinedPasswordInput } from "@/components/shared/outlined-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { routes } from "@/config/routes";
+import { fieldErrors, firstZodMessage, loginSchema } from "@/features/auth/schemas";
 import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
 import { login } from "@/services/auth.service";
 
 /** Only same-site portal paths are allowed as a post-login destination. */
@@ -26,24 +22,30 @@ function safeNext(next: string | null): string {
 }
 
 export function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const parsed = loginSchema.safeParse({
+      email: String(form.get("email") ?? "").trim(),
+      password: String(form.get("password") ?? ""),
+    });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
+      setError(firstZodMessage(parsed.error));
+      return;
+    }
+    setErrors({});
     setError(null);
     setIsSubmitting(true);
     try {
-      const me = await login({
-        email: String(form.get("email") ?? ""),
-        password: String(form.get("password") ?? ""),
-        remember,
-      });
+      const me = await login({ ...parsed.data, remember });
       queryClient.setQueryData(queryKeys.auth.session(), me);
       // Full navigation so the proxy sees the new session cookies.
       window.location.assign(safeNext(searchParams.get("next")));
@@ -63,7 +65,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="animate-auth-rise space-y-6 [animation-delay:80ms]">
+    <form onSubmit={handleSubmit} className="animate-auth-rise space-y-6 [animation-delay:80ms]" noValidate>
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
           Welcome back
@@ -79,31 +81,16 @@ export function LoginForm() {
           name="email"
           type="email"
           autoComplete="email"
-          required
+          error={errors.email}
         />
 
         <div className="space-y-2">
-          <FieldShell label="Password" name="password">
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                placeholder=" "
-                className={cn(outlinedControlClass, "pr-11")}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted transition-colors hover:text-ink"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
-          </FieldShell>
+          <OutlinedPasswordInput
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            error={errors.password}
+          />
           <div className="flex justify-end">
             <Link
               href={routes.auth.forgotPassword}
