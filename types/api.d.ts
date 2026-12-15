@@ -988,6 +988,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/recommendations/for-you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update For You */
+        put: operations["update_for_you_api_v1_admin_recommendations_for_you_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/recommendations/for-you/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview For You */
+        post: operations["preview_for_you_api_v1_admin_recommendations_for_you_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/recommendations/recompute": {
         parameters: {
             query?: never;
@@ -1160,6 +1194,47 @@ export interface paths {
         /** Set Role Permissions */
         put: operations["set_role_permissions_api_v1_admin_roles__role_id__permissions_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/search/clear-read-only": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Search Read Only
+         * @description Clear OpenSearch flood-stage write locks so indexing can write again.
+         */
+        post: operations["clear_search_read_only_api_v1_admin_search_clear_read_only_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/search/prune-indices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prune Search Indices
+         * @description Delete product indices that are not behind the live alias (frees OpenSearch disk).
+         *     409 while a rebuild is queued or running — rebuild may still need the old index briefly.
+         */
+        post: operations["prune_search_indices_api_v1_admin_search_prune_indices_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3237,6 +3312,35 @@ export interface components {
             /** @default {} */
             price: components["schemas"]["PriceRange"];
         };
+        /** ForYouPreviewIn */
+        ForYouPreviewIn: {
+            /** Limit */
+            limit?: number | null;
+            /** Owner */
+            owner?: string | null;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** ForYouSettings */
+        ForYouSettings: {
+            /**
+             * Default Limit
+             * @default 12
+             */
+            default_limit: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /** ForYouSettingsUpdate */
+        ForYouSettingsUpdate: {
+            /** Default Limit */
+            default_limit?: number | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
         /** ForgotPasswordIn */
         ForgotPasswordIn: {
             /**
@@ -4223,7 +4327,10 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
         };
-        /** ProviderCreate */
+        /**
+         * ProviderCreate
+         * @description `code` is optional: omit it and the API allocates the next `BZ-V-0001` style id.
+         */
         ProviderCreate: {
             /** Adapter Key */
             adapter_key: string;
@@ -4232,7 +4339,7 @@ export interface components {
             /** Base Url */
             base_url?: string | null;
             /** Code */
-            code: string;
+            code?: string | null;
             /**
              * Delivery Fee
              * @default 0
@@ -4889,10 +4996,20 @@ export interface components {
              */
             outdated: boolean;
             /**
+             * Read Only Blocked
+             * @default false
+             */
+            read_only_blocked: boolean;
+            /**
              * Rebuilding
              * @default false
              */
             rebuilding: boolean;
+            /**
+             * Unused Index Count
+             * @default 0
+             */
+            unused_index_count: number;
         };
         /** SourceOut */
         SourceOut: {
@@ -7997,6 +8114,92 @@ export interface operations {
             };
         };
     };
+    update_for_you_api_v1_admin_recommendations_for_you_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForYouSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForYouSettings"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_for_you_api_v1_admin_recommendations_for_you_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForYouPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     recompute_recommendations_api_v1_admin_recommendations_recompute_post: {
         parameters: {
             query?: never;
@@ -8470,6 +8673,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_search_read_only_api_v1_admin_search_clear_read_only_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    prune_search_indices_api_v1_admin_search_prune_indices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Error (any 4xx/5xx) */

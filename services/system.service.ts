@@ -48,3 +48,9 @@ export async function getSearchStatus() {
 export async function rebuildSearchIndex() {
   return (await apiClient.post<{ task_id: string }>("/admin/search/reindex")).data;
 }
+export async function clearSearchReadOnly() {
+  return (await apiClient.post<{ cleared_indices: string[]; still_blocked: boolean }>("/admin/search/clear-read-only")).data;
+}
+export async function pruneSearchIndices() {
+  return (await apiClient.post<{ deleted: string[]; kept: string | null }>("/admin/search/prune-indices")).data;
+}
