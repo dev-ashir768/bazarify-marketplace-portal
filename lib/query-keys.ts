@@ -84,4 +84,7 @@ export const queryKeys = {
     vendors: (sourceId: string, filters: object) => ["sources", "vendors", sourceId, filters] as const,
     vendor: (sourceId: string, vendorId: string) => ["sources", "vendor", sourceId, vendorId] as const,
   },
+  checkout: {
+    cities: () => ["checkout", "cities"] as const,
+  },
 } as const;

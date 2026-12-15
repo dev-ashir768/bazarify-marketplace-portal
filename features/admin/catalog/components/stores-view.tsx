@@ -22,6 +22,7 @@ import { listStores, updateStore, type AdminStore } from "@/services/catalog.ser
 import { listProviders } from "@/services/providers.service";
 
 import { useCategoryOptions } from "../hooks/use-category-options";
+import { useCities } from "../hooks/use-cities";
 
 const LIMIT = 50;
 
@@ -29,6 +30,14 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
   const qc = useQueryClient();
   const canManage = useCan("catalog:manage");
   const { options: categoryOpts } = useCategoryOptions();
+  const { cities, isLoading: citiesLoading, isError: citiesError } = useCities();
+  const [categoryId, setCategoryId] = useState(store.default_category_id ?? "");
+  const [city, setCity] = useState(store.city ?? "");
+  const cityOptions = useMemo(() => {
+    const list = [...cities];
+    if (store.city && !list.includes(store.city)) list.unshift(store.city);
+    return list;
+  }, [cities, store.city]);
   const save = useMutation({
     mutationFn: (body: Parameters<typeof updateStore>[1]) => updateStore(store.id, body),
     onSuccess: (s) => {
@@ -55,10 +64,14 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
             e.preventDefault();
             const f = new FormData(e.currentTarget);
             const body: Record<string, string | null> = {};
-            for (const k of ["name", "city", "description", "logo_url", "default_category_id"] as const) {
+            for (const k of ["name", "description", "logo_url"] as const) {
               const v = String(f.get(k) ?? "").trim();
               if (v !== (store[k] ?? "")) body[k] = v || null;
             }
+            const nextCity = city.trim();
+            if (nextCity !== (store.city ?? "")) body.city = nextCity || null;
+            // Always send category so a re-save re-applies it to uncategorized products + search.
+            body.default_category_id = categoryId.trim() || null;
             if (!Object.keys(body).length) return toast.add({ title: "Nothing changed", type: "info" });
             save.mutate(body);
           }}
@@ -68,18 +81,36 @@ function StoreSheet({ store, onClose }: { store: AdminStore; onClose: () => void
               <FloatingSelect
                 label="Default category"
                 name="default_category_id"
-                defaultValue={store.default_category_id ?? ""}
+                value={categoryId}
+                onChange={(v) => setCategoryId(v ?? "")}
                 options={categoryOpts}
                 isClearable
                 portalMenu
               />
               <p className="text-xs text-ink-muted">
                 Its products without a category set by hand go here, now and on every sync. Leave empty for mixed stores and
-                set categories from Products instead.
+                set categories from Products instead. Save again to re-apply if products are still missing under the category.
               </p>
             </div>
             <OutlinedInput label="Name" id="s-name" name="name" defaultValue={store.name} required maxLength={200} />
-            <OutlinedInput label="City" id="s-city" name="city" defaultValue={store.city ?? ""} maxLength={80} />
+            <FloatingSelect
+              label="City"
+              name="city"
+              value={city}
+              onChange={(v) => setCity(v ?? "")}
+              options={cityOptions}
+              isClearable
+              portalMenu
+              isDisabled={!canManage || (citiesLoading && cityOptions.length === 0)}
+              placeholder={citiesLoading ? "Loading cities…" : "Select city"}
+              noOptionsText={
+                citiesError
+                  ? "Couldn't load cities. Refresh and try again."
+                  : citiesLoading
+                    ? "Loading cities…"
+                    : "City not found"
+              }
+            />
             <OutlinedInput label="Logo URL" id="s-logo" name="logo_url" type="url" defaultValue={store.logo_url ?? ""} />
             <OutlinedTextarea label="Description" id="s-desc" name="description" defaultValue={store.description ?? ""} rows={4} maxLength={2000} />
             {canManage && (

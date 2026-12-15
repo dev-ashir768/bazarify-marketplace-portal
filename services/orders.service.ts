@@ -89,3 +89,8 @@ export async function getVendorPerformance(days: number, providerId?: string) {
     })
   ).data;
 }
+
+/** Checkout delivery cities (Orio list, with API fallback). Same source as the storefront. */
+export async function getCheckoutCities() {
+  return (await apiClient.get<Schema<"CitiesOut">>("/checkout/cities")).data;
+}
