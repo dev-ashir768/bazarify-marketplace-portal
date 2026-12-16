@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,6 +33,7 @@ import { toApiError } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/format";
 import { mediaSrc } from "@/lib/media";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 import {
   createBanner,
   deleteBanner,
@@ -288,8 +290,15 @@ function BannerCard({
   });
   const state = bannerState(banner);
   return (
-    <li className="overflow-hidden rounded-xl border border-border bg-background">
-      <img src={mediaSrc(banner.image_url)} alt={banner.alt_text} className="aspect-16/7 w-full bg-surface object-cover" loading="lazy" />
+    <li className={cn("overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-ink-muted/40", !banner.is_active && "opacity-75")}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- served by our media endpoint */}
+      <img
+        src={mediaSrc(banner.image_url)}
+        alt={banner.alt_text}
+        className="w-full border-b border-border bg-surface object-cover"
+        style={{ aspectRatio: SLOT_ASPECT[banner.placement] }}
+        loading="lazy"
+      />
       <div className="grid gap-2 p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -375,15 +384,16 @@ export function BannersView() {
       {error ? (
         <QueryError error={error} onRetry={() => refetch()} />
       ) : (
-        <div className="grid gap-8">
+        <div className="grid gap-6">
           {PLACEMENTS.map((p) => {
             const group = (data ?? []).filter((b) => b.placement === p.value);
             return (
-              <section key={p.value} aria-labelledby={`pl-${p.value}`} className="grid gap-3">
-                <div className="flex flex-wrap items-end justify-between gap-2">
+              <section key={p.value} aria-labelledby={`pl-${p.value}`} className="overflow-hidden rounded-lg border border-border bg-background">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
                   <div>
-                    <h2 id={`pl-${p.value}`} className="text-base font-semibold">
+                    <h2 id={`pl-${p.value}`} className="flex items-center gap-2 text-base font-semibold">
                       {p.label}
+                      {!isLoading && <span className="text-xs font-normal text-ink-muted">{group.length}</span>}
                     </h2>
                     <p className="text-sm text-ink-muted">{p.hint}</p>
                   </div>
@@ -393,32 +403,51 @@ export function BannersView() {
                     </Button>
                   )}
                 </div>
-                {isLoading ? (
-                  <Skeleton className="h-48 w-full rounded-xl" />
-                ) : group.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-ink-muted">
-                    No banners here yet. The website shows an empty placeholder until you add one.
-                  </p>
-                ) : (
-                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {group.map((b, i) => (
-                      <BannerCard
-                        key={b.id}
-                        banner={b}
-                        canManage={canManage}
-                        first={i === 0}
-                        last={i === group.length - 1}
-                        onEdit={() => setEditing({ banner: b, placement: p.value })}
-                        onDelete={() => setDeleting(b)}
-                        onMove={(dir) => {
-                          const next = [...group];
-                          [next[i], next[i + dir]] = [next[i + dir], next[i]];
-                          reorder.mutate(next);
-                        }}
-                      />
-                    ))}
-                  </ul>
-                )}
+                <div className="p-4">
+                  {isLoading ? (
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {Array.from({ length: p.value === "hero" ? 2 : 3 }).map((_, i) => (
+                        <div key={i} className="overflow-hidden rounded-lg border border-border">
+                          <Skeleton className="w-full rounded-none" style={{ aspectRatio: SLOT_ASPECT[p.value] }} />
+                          <div className="space-y-2 p-3">
+                            <Skeleton className="h-4 w-2/3" />
+                            <Skeleton className="h-3 w-1/2" />
+                            <Skeleton className="h-3 w-1/3" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : group.length === 0 ? (
+                    <Empty className="border border-dashed py-10">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <ImagePlus />
+                        </EmptyMedia>
+                        <EmptyTitle>No banners here yet</EmptyTitle>
+                        <EmptyDescription>The website shows an empty placeholder until you add one.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {group.map((b, i) => (
+                        <BannerCard
+                          key={b.id}
+                          banner={b}
+                          canManage={canManage}
+                          first={i === 0}
+                          last={i === group.length - 1}
+                          onEdit={() => setEditing({ banner: b, placement: p.value })}
+                          onDelete={() => setDeleting(b)}
+                          onMove={(dir) => {
+                            const next = [...group];
+                            [next[i], next[i + dir]] = [next[i + dir], next[i]];
+                            reorder.mutate(next);
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </section>
             );
           })}

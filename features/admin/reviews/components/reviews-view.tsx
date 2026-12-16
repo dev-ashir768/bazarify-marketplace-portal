@@ -3,17 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, EyeOff, Flag, History, Star, X } from "lucide-react";
+import { Check, EyeOff, Flag, History, MessageSquareText, Star, X } from "lucide-react";
 
 import { OutlinedTextarea } from "@/components/shared/outlined-field";
-import { FilterBar, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
+import { ServerFooter } from "@/components/data-table/data-table-pagination";
 import { QueryError } from "@/components/shared/query-error";
 import { Segmented } from "@/components/shared/segmented";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
@@ -103,8 +104,8 @@ function ReviewCard({ r, report }: { r: AdminReview; report?: Report }) {
   const go = (a: Action) => (a.action === "approve" || a.action === "dismiss" ? run.mutate({ a }) : setPending(a));
 
   return (
-    <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
-      <CardContent className="space-y-3">
+    <li className="space-y-3 p-4">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-2">
             <Stars n={r.rating} />
@@ -171,7 +172,7 @@ function ReviewCard({ r, report }: { r: AdminReview; report?: Report }) {
           </Button>
         </div>
         {showLogs && <Logs id={r.id} />}
-      </CardContent>
+      </div>
       {pending && (
         <ReasonDialog
           title={pending.action === "uphold" ? "Hide this review" : `${humanize(pending.action)} this review`}
@@ -180,7 +181,50 @@ function ReviewCard({ r, report }: { r: AdminReview; report?: Report }) {
           onConfirm={(reason) => run.mutate({ a: pending, reason })}
         />
       )}
-    </Card>
+    </li>
+  );
+}
+
+/** Shared shell: one card holding a toolbar slot, the review rows (or skeleton / empty state) and the footer. */
+function ListShell({
+  toolbar,
+  loading,
+  count,
+  empty,
+  footer,
+  children,
+}: {
+  toolbar?: React.ReactNode;
+  loading: boolean;
+  count: number;
+  empty: { title: string; description: string };
+  footer: React.ComponentProps<typeof ServerFooter>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-background">
+      {toolbar && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">{toolbar}</div>}
+      {loading ? (
+        <div className="space-y-3 p-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-lg" />
+          ))}
+        </div>
+      ) : count === 0 ? (
+        <Empty className="py-14">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <MessageSquareText />
+            </EmptyMedia>
+            <EmptyTitle>{empty.title}</EmptyTitle>
+            <EmptyDescription>{empty.description}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ul className="divide-y divide-border">{children}</ul>
+      )}
+      <ServerFooter {...footer} />
+    </div>
   );
 }
 
@@ -191,7 +235,7 @@ function Queue() {
     status: status === "all" ? undefined : status,
     reported: url.get("reported") === "1" ? true : undefined,
     product_id: url.get("product"),
-    limit: LIMIT,
+    limit: url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const { data, isLoading, error, refetch } = useQuery({
@@ -199,35 +243,56 @@ function Queue() {
     queryFn: () => listReviews(filters),
     placeholderData: keepPreviousData,
   });
+  if (error) return <QueryError error={error} onRetry={() => refetch()} />;
   return (
-    <>
-      <FilterBar>
-        <SelectFilter
-          label="Status"
-          allLabel="Waiting for review"
-          value={status === "pending" ? undefined : status}
-          onChange={(s) => url.set({ status: s })}
-          options={[
-            { value: "approved", label: "Approved" },
-            { value: "rejected", label: "Rejected" },
-            { value: "hidden", label: "Hidden" },
-            { value: "all", label: "All reviews" },
-          ]}
-        />
-        <SelectFilter label="Reported" allLabel="Reported or not" value={url.get("reported")} onChange={(v) => url.set({ reported: v })} options={[{ value: "1", label: "Has open reports" }]} />
-      </FilterBar>
-      {error && <QueryError error={error} onRetry={() => refetch()} />}
-      {isLoading && <Skeleton className="h-40 w-full" />}
-      {data?.items.length === 0 && <p className="rounded-lg border border-border bg-background p-8 text-center text-sm text-ink-muted">{status === "pending" ? "Nothing waiting. New reviews appear here when moderation is on." : "No reviews."}</p>}
-      <div className="space-y-3">{data?.items.map((r) => <ReviewCard key={r.id} r={r} />)}</div>
-      <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
-    </>
+    <ListShell
+      toolbar={
+        <>
+          <Segmented
+            label="Status"
+            value={status}
+            onChange={(s) => url.set({ status: s === "pending" ? undefined : s })}
+            options={[
+              { value: "pending", label: "Waiting" },
+              { value: "approved", label: "Approved" },
+              { value: "rejected", label: "Rejected" },
+              { value: "hidden", label: "Hidden" },
+              { value: "all", label: "All" },
+            ]}
+          />
+          <div className="flex items-center gap-2">
+            <Switch id="only-reported" checked={url.get("reported") === "1"} onCheckedChange={(v) => url.set({ reported: v ? "1" : undefined })} />
+            <Label htmlFor="only-reported" className="text-sm">
+              Only reported
+            </Label>
+          </div>
+        </>
+      }
+      loading={isLoading}
+      count={data?.items.length ?? 0}
+      empty={{
+        title: status === "pending" ? "Nothing waiting" : "No reviews",
+        description: status === "pending" ? "New reviews appear here when moderation is on." : "No reviews match these filters.",
+      }}
+      footer={{
+        unit: "reviews",
+        total: data?.total,
+        limit: filters.limit,
+        offset: filters.offset,
+        onOffset: (offset) => url.set({ offset }, { resetOffset: false }),
+        onLimit: (limit) => url.set({ limit }),
+      }}
+    >
+      {data?.items.map((r) => (
+        <ReviewCard key={r.id} r={r} />
+      ))}
+    </ListShell>
   );
 }
 
 function Reports() {
   const url = useUrlState();
-  const filters = { status: "open", limit: LIMIT, offset: url.getNumber("offset", 0) };
+  const filters = { status: "open", limit: url.getLimit(LIMIT), offset: url.getNumber("offset", 0) };
   const reports = useQuery({ queryKey: queryKeys.reviews.reports(filters), queryFn: () => listReports(filters), placeholderData: keepPreviousData });
   const ids = [...new Set((reports.data?.items ?? []).map((r) => r.review_id))];
   // Reported reviews, fetched once for the page (reviews with open reports).
@@ -238,18 +303,31 @@ function Reports() {
   });
   const byId = new Map((reviews.data?.items ?? []).map((r) => [r.id, r]));
   if (reports.error) return <QueryError error={reports.error} onRetry={() => reports.refetch()} />;
-  if (reports.isLoading) return <Skeleton className="h-40 w-full" />;
   return (
-    <>
-      {reports.data?.items.length === 0 && <p className="rounded-lg border border-border bg-background p-8 text-center text-sm text-ink-muted">No open reports.</p>}
-      <div className="space-y-3">
-        {reports.data?.items.map((rep) => {
-          const r = byId.get(rep.review_id);
-          return r ? <ReviewCard key={rep.id} r={r} report={rep} /> : <Skeleton key={rep.id} className="h-32 w-full" />;
-        })}
-      </div>
-      <Pager total={reports.data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />
-    </>
+    <ListShell
+      loading={reports.isLoading}
+      count={reports.data?.items.length ?? 0}
+      empty={{ title: "No open reports", description: "Reports from shoppers show up here." }}
+      footer={{
+        unit: "reports",
+        total: reports.data?.total,
+        limit: filters.limit,
+        offset: filters.offset,
+        onOffset: (offset) => url.set({ offset }, { resetOffset: false }),
+        onLimit: (limit) => url.set({ limit }),
+      }}
+    >
+      {reports.data?.items.map((rep) => {
+        const r = byId.get(rep.review_id);
+        return r ? (
+          <ReviewCard key={rep.id} r={r} report={rep} />
+        ) : (
+          <li key={rep.id} className="p-4">
+            <Skeleton className="h-24 w-full rounded-lg" />
+          </li>
+        );
+      })}
+    </ListShell>
   );
 }
 

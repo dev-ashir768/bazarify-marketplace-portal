@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { RefreshCw, Trash2 } from "lucide-react";
 
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
@@ -49,11 +49,20 @@ export function ImageSettingsView() {
     },
     onError: (e) => toast.add({ title: "Couldn't start", description: toApiError(e).display, type: "error" }),
   });
+  const refreshing = settings.isFetching || stats.isFetching;
   const s = settings.data;
   const st = stats.data;
   return (
     <div className="space-y-6">
-      <PageHeader title="Image settings" description="How vendor images are checked, optimised (WebP/AVIF) and cached on the server." />
+      <PageHeader
+        title="Image settings"
+        description="How vendor images are checked, optimised (WebP/AVIF) and cached on the server."
+        actions={
+          <Button variant="outline" disabled={refreshing} onClick={() => Promise.all([settings.refetch(), stats.refetch()])}>
+            <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} /> Refresh
+          </Button>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard loading={!st} label="Cached copies" value={formatNumber(st?.entries)} />
         <StatCard loading={!st} label="Cache size" value={st ? `${(st.usage_bytes / 1024 ** 3).toFixed(2)} GB` : "—"} hint={st ? `${formatPercent(st.usage_ratio)} of the limit` : undefined} />
@@ -74,7 +83,18 @@ export function ImageSettingsView() {
         </Card>
       </div>
       {settings.error && <QueryError error={settings.error} onRetry={() => settings.refetch()} />}
-      {!s && !settings.error && <Skeleton className="h-64 w-full" />}
+      {!s && !settings.error && (
+        <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
+          <CardHeader>
+            <CardTitle className="text-base">Settings</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-12.5 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      )}
       {s && (
         <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
           <CardHeader>

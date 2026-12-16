@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
@@ -164,7 +165,16 @@ export function SearchIndexCard({ className, diskPct }: { className?: string; di
         <CardTitle className="text-base">Search (OpenSearch)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {unavailable ? (
+        {!s && !error ? (
+          <div className="space-y-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-5 w-20" />
+              </div>
+            ))}
+          </div>
+        ) : unavailable ? (
           <p className="text-sale">Unreachable{s?.error ? ` (${s.error})` : ""}: search falls back to the database</p>
         ) : (
           <div className="space-y-1">
@@ -206,7 +216,7 @@ export function SearchIndexCard({ className, diskPct }: { className?: string; di
           </p>
         )}
 
-        {canManage && !unavailable && (
+        {canManage && !unavailable && s && (
           <div className="flex flex-col gap-2">
             <Button
               variant={blocked ? "default" : "outline"}

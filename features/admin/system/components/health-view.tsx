@@ -24,6 +24,53 @@ type Redis = { used_memory?: string; queue_lengths?: Record<string, number>; err
 type Search = { cluster_status?: string; disk_used_pct?: number; disk_status?: string; error?: string };
 type Jobs = { last_runs?: Record<string, { status: string; rows: number; finished_at: string | null }>; last_successful_sync?: string | null; error?: string };
 
+/** Same shape as the loaded page: disk cards, three info cards, the database table. */
+function HealthSkeleton() {
+  const lines = (n: number) =>
+    Array.from({ length: n }).map((_, i) => (
+      <div key={i} className="flex justify-between">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-4 w-16" />
+      </div>
+    ));
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i} className={card}>
+            <CardContent className="space-y-3">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-2 w-full rounded-full" />
+              <Skeleton className="h-3 w-48" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {["Queues (Redis)", "Search (OpenSearch)", "Background jobs"].map((t) => (
+          <Card key={t} className={card}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">{t}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">{lines(4)}</CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card className={card}>
+        <CardHeader className="pb-2">
+          <Skeleton className="h-5 w-40" />
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
 export function HealthView() {
   const health = useQuery({ queryKey: queryKeys.system.health(), queryFn: getHealth, refetchInterval: 60_000 });
   const retention = useQuery({ queryKey: queryKeys.system.retention(), queryFn: getRetention });
@@ -51,7 +98,7 @@ export function HealthView() {
         }
       />
       {health.error && <QueryError error={health.error} onRetry={() => health.refetch()} />}
-      {!h && !health.error && <Skeleton className="h-64 w-full" />}
+      {!h && !health.error && <HealthSkeleton />}
       {h && (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
