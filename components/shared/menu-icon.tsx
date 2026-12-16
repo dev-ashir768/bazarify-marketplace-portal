@@ -26,6 +26,7 @@ import {
   Tag,
   TrendingUp,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -41,6 +42,7 @@ const ICONS: Record<string, LucideIcon> = {
   image: Image,
   images: Images,
   "shopping-cart": ShoppingCart,
+  "users-round": UsersRound,
   plug: Plug,
   "refresh-cw": RefreshCw,
   star: Star,

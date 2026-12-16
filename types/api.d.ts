@@ -416,6 +416,23 @@ export interface paths {
         patch: operations["rename_category_api_v1_admin_categories__category_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["list_customers_api_v1_admin_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/history": {
         parameters: {
             query?: never;
@@ -430,6 +447,44 @@ export interface paths {
         get: operations["get_customer_history_api_v1_admin_customers_history_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Customer */
+        get: operations["get_customer_api_v1_admin_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Customer
+         * @description Disable or re-enable an account. Disabling signs the customer out everywhere at once.
+         */
+        patch: operations["update_customer_api_v1_admin_customers__customer_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Out Everywhere */
+        post: operations["sign_out_everywhere_api_v1_admin_customers__customer_id__sign_out_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3446,6 +3501,57 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** CustomerDetail */
+        CustomerDetail: {
+            /** Addresses */
+            addresses: components["schemas"]["AddressOut"][];
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Cancelled Count */
+            cancelled_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivered Count */
+            delivered_count: number;
+            /** Email */
+            email: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /** Full Name */
+            full_name: string | null;
+            /** Guest Orders With Same Phone */
+            guest_orders_with_same_phone: number;
+            /** Has Password */
+            has_password: boolean;
+            /** History */
+            history: components["schemas"]["AuditLogOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Identities */
+            identities: components["schemas"]["IdentityOut"][];
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Orders Count */
+            orders_count: number;
+            /** Phone */
+            phone: string | null;
+            /** Providers */
+            providers: string[];
+            /** Recent Orders */
+            recent_orders: components["schemas"]["CustomerOrder"][];
+            /** Sessions */
+            sessions: components["schemas"]["SessionOut"][];
+            /** Total Spent */
+            total_spent: string;
+        };
         /** CustomerIn */
         CustomerIn: {
             /** Address Line */
@@ -3464,6 +3570,66 @@ export interface components {
             phone: string;
             /** Postal Code */
             postal_code?: string | null;
+        };
+        /** CustomerListItem */
+        CustomerListItem: {
+            /** Avatar Url */
+            avatar_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /** Full Name */
+            full_name: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Orders Count */
+            orders_count: number;
+            /** Phone */
+            phone: string | null;
+            /** Providers */
+            providers: string[];
+            /** Total Spent */
+            total_spent: string;
+        };
+        /** CustomerOrder */
+        CustomerOrder: {
+            /** City */
+            city: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Grand Total */
+            grand_total: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+        };
+        /** CustomerUpdateIn */
+        CustomerUpdateIn: {
+            /** Is Active */
+            is_active: boolean;
         };
         /** DownloadLinkIn */
         DownloadLinkIn: {
@@ -3603,6 +3769,20 @@ export interface components {
             credential: string;
             /** Nonce */
             nonce?: string | null;
+        };
+        /** IdentityOut */
+        IdentityOut: {
+            /** Email */
+            email: string | null;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Linked At
+             * Format: date-time
+             */
+            linked_at: string;
+            /** Provider */
+            provider: string;
         };
         /** ImageAdminOut */
         ImageAdminOut: {
@@ -4239,6 +4419,17 @@ export interface components {
         Page_AuditLogOut_: {
             /** Items */
             items: components["schemas"]["AuditLogOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[CustomerListItem] */
+        Page_CustomerListItem_: {
+            /** Items */
+            items: components["schemas"]["CustomerListItem"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -5267,6 +5458,23 @@ export interface components {
              * @default 0
              */
             unused_index_count: number;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Ip */
+            ip: string | null;
+            /**
+             * Signed In At
+             * Format: date-time
+             */
+            signed_in_at: string;
+            /** User Agent */
+            user_agent: string | null;
         };
         /** SourceOut */
         SourceOut: {
@@ -6818,6 +7026,51 @@ export interface operations {
             };
         };
     };
+    list_customers_api_v1_admin_customers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                state?: ("active" | "disabled") | null;
+                signup?: ("google" | "password") | null;
+                sort?: "newest" | "spent" | "orders";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerListItem_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_customer_history_api_v1_admin_customers_history_get: {
         parameters: {
             query: {
@@ -6839,6 +7092,128 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_customer_api_v1_admin_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_customer_api_v1_admin_customers__customer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerListItem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sign_out_everywhere_api_v1_admin_customers__customer_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation error */
             422: {

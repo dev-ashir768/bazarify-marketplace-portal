@@ -27,6 +27,11 @@ export const queryKeys = {
     customer: (phone: string) => ["orders", "customer", phone] as const,
     performance: (days: number, providerId?: string) => ["orders", "performance", days, providerId] as const,
   },
+  customers: {
+    all: ["customers"] as const,
+    list: (filters: object) => ["customers", "list", filters] as const,
+    detail: (id: string) => ["customers", "detail", id] as const,
+  },
   providers: {
     all: ["providers"] as const,
     list: () => ["providers", "list"] as const,

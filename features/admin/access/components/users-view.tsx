@@ -192,7 +192,7 @@ export function UsersView() {
     <div>
       <PageHeader
         title="Users"
-        description="Everyone with an account. Give staff roles to open the portal for them; customers shop on the website."
+        description="Your team: everyone with a role that opens the portal. Shoppers are under Customers."
         actions={
           canRoles && (
             <Button onClick={() => setInviting(true)} disabled={!roles.data}>
