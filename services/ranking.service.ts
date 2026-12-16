@@ -88,6 +88,21 @@ export async function createRule(body: RankingRuleIn) {
 export async function updateRule(id: string, body: Schema<"RankingRuleUpdate">) {
   return (await apiClient.patch<RankingRule>(`/admin/ranking-rules/${id}`, body)).data;
 }
+export type RankedProduct = Schema<"RankedProduct">;
+export type RankedPage = Schema<"RankedPage">;
+export type RankingListParams = {
+  q?: string;
+  category_id?: string;
+  sort?: string;
+  limit: number;
+  offset: number;
+};
+
+/** Every ranked product with its score, best first (or worst first). */
+export async function listRankings(params: RankingListParams) {
+  return (await apiClient.get<RankedPage>("/admin/rankings", { params })).data;
+}
+
 export async function explainRanking(productId: string) {
   return (await apiClient.get<RankingExplanation>(`/admin/products/${productId}/ranking`)).data;
 }

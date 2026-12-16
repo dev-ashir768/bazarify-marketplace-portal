@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Pencil, Plus, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { Pencil, Plus, RefreshCw, X } from "lucide-react";
 
-import { SearchFilter } from "@/components/shared/filters";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
+
+import { SearchFilter, SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -17,8 +19,16 @@ import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
 import { formatDateTime, humanize } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
-import { listCategories, listProducts } from "@/services/catalog.service";
-import { explainRanking, FACTORS, listRules, recomputeRankings, type RankingRule } from "@/services/ranking.service";
+import { listCategories } from "@/services/catalog.service";
+import {
+  explainRanking,
+  FACTORS,
+  listRankings,
+  listRules,
+  recomputeRankings,
+  type RankedProduct,
+  type RankingRule,
+} from "@/services/ranking.service";
 
 import { RuleDialog } from "./rule-dialog";
 import { IconButton } from "@/components/shared/icon-button";
@@ -53,69 +63,182 @@ function WeightBars({ weights }: { weights: Record<string, number> }) {
   );
 }
 
-function Explain() {
-  const [q, setQ] = useState<string | undefined>();
-  const [pid, setPid] = useState<string | null>(null);
-  const products = useQuery({
-    queryKey: ["catalog", "products", { q, limit: 8, offset: 0, picker: true }],
-    queryFn: () => listProducts({ q, limit: 8, offset: 0 }),
-    enabled: !!q,
-  });
-  const ex = useQuery({ queryKey: queryKeys.ranking.explain(pid ?? ""), queryFn: () => explainRanking(pid!), enabled: !!pid });
+const LIMIT = 25;
+
+/** Score, rule and every factor's share for one product. */
+function ExplainPanel({ productId, onClose }: { productId: string; onClose: () => void }) {
+  const ex = useQuery({ queryKey: queryKeys.ranking.explain(productId), queryFn: () => explainRanking(productId) });
   const e = ex.data;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [productId]);
+  return (
+    <div ref={box} className="relative scroll-mt-24 rounded-xl bg-surface/60 p-4 ring-1 ring-border/60">
+      <IconButton label="Close" onClick={onClose} className="absolute top-2 right-2">
+        <X className="size-4" />
+      </IconButton>
+      {ex.error && <QueryError error={ex.error} />}
+      {ex.isLoading && <Skeleton className="h-40 w-full" />}
+      {e && (
+        <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
+          <div className="rounded-xl bg-white p-4">
+            <p className="text-xs text-ink-muted">Score</p>
+            <p className="font-price text-4xl font-semibold">{e.score.toFixed(3)}</p>
+            <p className="mt-2 text-xs text-ink-muted">Rule: {e.rule?.name ?? "built-in default"}</p>
+            <p className="text-xs text-ink-muted">Computed {formatDateTime(e.computed_at)}</p>
+          </div>
+          <div className="space-y-1.5 pr-8">
+            {Object.keys(e.contributions)
+              .sort((a, b) => (e.contributions[b] as number) - (e.contributions[a] as number))
+              .map((f) => {
+                const c = e.contributions[f] as number;
+                return (
+                  <div key={f} className="grid grid-cols-[150px_1fr_130px] items-center gap-2 text-xs">
+                    <span className="truncate">{humanize(f)}</span>
+                    <span className="h-2 rounded-full bg-white">
+                      <span className="block h-2 rounded-full bg-brand" style={{ width: `${e.score ? (c / e.score) * 100 : 0}%` }} />
+                    </span>
+                    <span className="text-right text-ink-muted tabular-nums">
+                      value {Number(e.factors[f] ?? 0).toFixed(2)} · +{c.toFixed(3)}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** All ranked products, best first: scan the order, click one to see why it sits there. */
+function RankedProducts({ categories }: { categories: { id: string; name: string; path: string }[] }) {
+  const [q, setQ] = useState<string | undefined>();
+  const [categoryId, setCategoryId] = useState<string | undefined>();
+  const [sort, setSort] = useState<string | undefined>();
+  const [limit, setLimit] = useState(LIMIT);
+  const [offset, setOffset] = useState(0);
+  const [pid, setPid] = useState<string | null>(null);
+  const params = { q, category_id: categoryId, sort: sort ?? "score_desc", limit, offset };
+  const list = useQuery({
+    queryKey: queryKeys.ranking.list(params),
+    queryFn: () => listRankings(params),
+    placeholderData: keepPreviousData,
+  });
+  const set = (fn: () => void) => {
+    fn();
+    setOffset(0);
+  };
+  const columns: Column<RankedProduct>[] = [
+    {
+      key: "rank",
+      header: "#",
+      cell: (r) => <span className="text-ink-muted tabular-nums">{(list.data?.items.indexOf(r) ?? 0) + offset + 1}</span>,
+    },
+    {
+      key: "product",
+      header: "Product",
+      cell: (r) => (
+        <div className="flex items-center gap-3">
+          <Thumb src={r.image_url} />
+          <div className="min-w-0">
+            <p className="line-clamp-1 max-w-sm font-medium">{r.title}</p>
+            <p className="text-xs text-ink-muted">
+              {r.category ?? "Uncategorized"}
+              {!r.in_stock && " · out of stock"}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "score",
+      header: "Score",
+      cell: (r) => (
+        <div className="flex min-w-28 items-center gap-2">
+          <span className="h-2 flex-1 rounded-full bg-surface">
+            <span className="block h-2 rounded-full bg-brand" style={{ width: `${Math.min(100, r.score * 100)}%` }} />
+          </span>
+          <span className="font-medium tabular-nums">{r.score.toFixed(3)}</span>
+        </div>
+      ),
+    },
+    {
+      key: "why",
+      header: "Biggest factors",
+      cell: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {r.top_factors.length === 0 && <span className="text-xs text-ink-muted">no signal yet</span>}
+          {r.top_factors.map((f) => (
+            <span key={f.factor} className="rounded-md bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border/50">
+              {humanize(f.factor)} +{f.contribution.toFixed(2)}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    { key: "rule", header: "Rule", cell: (r) => r.rule ?? "Default" },
+  ];
+  const filterValues = { q, category: categoryId, sort };
+  const toolbar = (f: DataTableFilterApi) => (
+    <>
+      <SearchFilter value={f.values.q} onChange={(v) => f.set("q", v)} placeholder="Search a product" />
+      <SelectFilter
+        label="Category"
+        allLabel="All categories"
+        value={f.values.category}
+        onChange={(v) => f.set("category", v)}
+        options={categories.map((c) => ({ value: c.id, label: c.path.includes("/") ? `↳ ${c.name}` : c.name }))}
+      />
+      <SelectFilter
+        label="Order"
+        allLabel="Highest score first"
+        value={f.values.sort}
+        onChange={(v) => f.set("sort", v)}
+        options={[{ value: "score_asc", label: "Lowest score first" }]}
+      />
+    </>
+  );
+  const apply = (next: Record<string, string | undefined>) =>
+    set(() => {
+      setQ(next.q || undefined);
+      setCategoryId(next.category || undefined);
+      setSort(next.sort || undefined);
+    });
   return (
     <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
       <CardHeader>
         <CardTitle className="text-base">Why does a product rank where it does?</CardTitle>
-        <CardDescription>Pick a product to see its factor values, the rule used and each factor&apos;s share of the score.</CardDescription>
+        <CardDescription>
+          Every product in ranking order, with the factors that lift it most. Click a row for the full breakdown.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <SearchFilter value={q} onChange={setQ} placeholder="Search a product" className="sm:w-96" />
-        {q && (
-          <div className="flex flex-wrap gap-2">
-            {products.data?.items.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPid(p.id)}
-                className={`flex max-w-xs items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ring-1 ${pid === p.id ? "bg-sidebar-accent ring-brand" : "ring-border hover:bg-surface"}`}
-              >
-                <Thumb src={p.image_url} className="size-8" />
-                <span className="line-clamp-2">{p.title}</span>
-              </button>
-            ))}
-            {products.data?.items.length === 0 && <p className="text-sm text-ink-muted">No products found.</p>}
-          </div>
-        )}
-        {ex.error && <QueryError error={ex.error} />}
-        {ex.isLoading && pid && <Skeleton className="h-40 w-full" />}
-        {e && (
-          <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-            <div className="rounded-xl bg-surface p-4">
-              <p className="text-xs text-ink-muted">Score</p>
-              <p className="font-price text-4xl font-semibold">{e.score.toFixed(3)}</p>
-              <p className="mt-2 text-xs text-ink-muted">Rule: {e.rule?.name ?? "built-in default"}</p>
-              <p className="text-xs text-ink-muted">Computed {formatDateTime(e.computed_at)}</p>
-            </div>
-            <div className="space-y-1.5">
-              {Object.keys(e.contributions)
-                .sort((a, b) => (e.contributions[b] as number) - (e.contributions[a] as number))
-                .map((f) => {
-                  const c = e.contributions[f] as number;
-                  return (
-                    <div key={f} className="grid grid-cols-[150px_1fr_130px] items-center gap-2 text-xs">
-                      <span className="truncate">{humanize(f)}</span>
-                      <span className="h-2 rounded-full bg-surface">
-                        <span className="block h-2 rounded-full bg-brand" style={{ width: `${e.score ? (c / e.score) * 100 : 0}%` }} />
-                      </span>
-                      <span className="text-right text-ink-muted tabular-nums">
-                        value {Number(e.factors[f] ?? 0).toFixed(2)} · +{c.toFixed(3)}
-                      </span>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
+        {pid && <ExplainPanel productId={pid} onClose={() => setPid(null)} />}
+        {list.error ? (
+          <QueryError error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <DataTable
+            persistKey="ranking-products"
+            toolbar={toolbar}
+            filterValues={filterValues}
+            onApplyFilters={apply}
+            columns={columns}
+            data={list.data?.items}
+            getRowId={(r) => r.product_id}
+            onRowClick={(r) => setPid(r.product_id === pid ? null : r.product_id)}
+            emptyMessage={q || categoryId ? "No ranked products match." : "No rankings yet. Use Recompute now."}
+            isLoading={list.isLoading}
+            isFetching={list.isFetching}
+            onRefetch={() => list.refetch()}
+            activeFilterCount={[q, categoryId, sort].filter(Boolean).length}
+            pagination={{
+              total: list.data?.total,
+              limit,
+              offset,
+              onOffset: setOffset,
+              onLimit: (l) => set(() => setLimit(l)),
+            }}
+          />
         )}
       </CardContent>
     </Card>
@@ -196,7 +319,7 @@ export function RulesView() {
           </Card>
         ))}
       </div>
-      <Explain />
+      <RankedProducts categories={categories.data ?? []} />
       {editing && <RuleDialog rule={editing === "new" ? null : editing} defaults={defaults} onClose={() => setEditing(null)} />}
     </div>
   );

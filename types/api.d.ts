@@ -1089,6 +1089,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rankings
+         * @description Every ranked product with its score, so admins can scan the order instead of searching one by one.
+         */
+        get: operations["list_rankings_api_v1_admin_rankings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/recommendations": {
         parameters: {
             query?: never;
@@ -5037,6 +5057,55 @@ export interface components {
              */
             variant_id: string;
         };
+        /** RankedFactor */
+        RankedFactor: {
+            /** Contribution */
+            contribution: number;
+            /** Factor */
+            factor: string;
+            /** Value */
+            value: number;
+        };
+        /** RankedPage */
+        RankedPage: {
+            /** Items */
+            items: components["schemas"]["RankedProduct"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** RankedProduct */
+        RankedProduct: {
+            /** Category */
+            category: string | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Image Url */
+            image_url: string | null;
+            /** In Stock */
+            in_stock: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Rule */
+            rule: string | null;
+            /** Score */
+            score: number;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Top Factors */
+            top_factors: components["schemas"]["RankedFactor"][];
+        };
         /** RankingExplanation */
         RankingExplanation: {
             /**
@@ -8942,6 +9011,50 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_rankings_api_v1_admin_rankings_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category_id?: string | null;
+                sort?: "score_desc" | "score_asc";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankedPage"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (any 4xx/5xx) */
