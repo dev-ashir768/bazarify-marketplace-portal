@@ -255,6 +255,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Backup Settings */
+        get: operations["get_backup_settings_api_v1_admin_backups_settings_get"];
+        /**
+         * Put Backup Settings
+         * @description Schedule + how many to keep. The backup service reads it within ~30 seconds.
+         */
+        put: operations["put_backup_settings_api_v1_admin_backups_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{kind}/{stamp}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Backup
+         * @description Removes one backup. The backup service deletes the files within ~30 seconds; the backup
+         *     disappears from the list straight away. (Audited like every other change.)
+         */
+        delete: operations["delete_backup_api_v1_admin_backups__kind___stamp__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/banners": {
         parameters: {
             query?: never;
@@ -3027,6 +3069,39 @@ export interface components {
             name: string;
             /** Size Bytes */
             size_bytes: number;
+        };
+        /** BackupSettings */
+        BackupSettings: {
+            /**
+             * Daily Time
+             * @default 02:30
+             */
+            daily_time: string;
+            /**
+             * Keep Daily
+             * @default 7
+             */
+            keep_daily: number;
+            /**
+             * Keep Monthly
+             * @default 6
+             */
+            keep_monthly: number;
+            /**
+             * Keep Weekly
+             * @default 4
+             */
+            keep_weekly: number;
+            /**
+             * Monthly Day
+             * @default 1
+             */
+            monthly_day: number;
+            /**
+             * Weekly Day
+             * @default 7
+             */
+            weekly_day: number;
         };
         /**
          * BannerOut
@@ -6086,6 +6161,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadLinkOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_backup_settings_api_v1_admin_backups_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupSettings"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_backup_settings_api_v1_admin_backups_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupSettings"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_backup_api_v1_admin_backups__kind___stamp__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                stamp: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation error */

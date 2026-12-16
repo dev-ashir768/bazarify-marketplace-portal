@@ -74,6 +74,7 @@ export const queryKeys = {
     imageSettings: () => ["system", "image-settings"] as const,
     cache: () => ["system", "cache"] as const,
     backups: () => ["system", "backups"] as const,
+    backupSettings: () => ["system", "backup-settings"] as const,
     health: () => ["system", "health"] as const,
     retention: () => ["system", "retention"] as const,
     search: () => ["system", "search"] as const,

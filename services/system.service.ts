@@ -31,6 +31,16 @@ export async function listBackups() {
 export async function requestBackup() {
   return (await apiClient.post<{ status: string; pending_requests: number }>("/admin/backups")).data;
 }
+export type BackupSettings = Schema<"BackupSettings">;
+export async function getBackupSettings() {
+  return (await apiClient.get<BackupSettings>("/admin/backups/settings")).data;
+}
+export async function updateBackupSettings(body: BackupSettings) {
+  return (await apiClient.put<BackupSettings>("/admin/backups/settings", body)).data;
+}
+export async function deleteBackup(name: string) {
+  return (await apiClient.delete<{ status: string }>(`/admin/backups/${name}`)).data;
+}
 export async function backupDownloadLink(name: string) {
   return (await apiClient.post<{ url: string; expires_at: string }>("/admin/backups/download-link", { name })).data;
 }
