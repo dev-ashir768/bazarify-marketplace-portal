@@ -5517,6 +5517,8 @@ export interface components {
         };
         /** UserOut */
         UserOut: {
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** Email */
             email: string;
             /**
