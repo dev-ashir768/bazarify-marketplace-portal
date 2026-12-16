@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   addDays,
   format,
@@ -107,12 +107,14 @@ export function DateRangePicker({
   const [today, setToday] = useState<Date | null>(null);
   const [draft, setDraft] = useState<DateRange | undefined>(value);
 
-  useEffect(() => {
-    if (!open) return;
-    const end = startOfDay(new Date());
-    setToday(end);
-    setDraft(value?.from ? value : rangeFromDays(DEFAULT_DAYS, end));
-  }, [open, value]);
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      const end = startOfDay(new Date());
+      setToday(end);
+      setDraft(value?.from ? value : rangeFromDays(DEFAULT_DAYS, end));
+    }
+    setOpen(next);
+  }
 
   const visiblePresets = useMemo(() => {
     if (!today) return [];
@@ -161,7 +163,7 @@ export function DateRangePicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -226,13 +228,18 @@ export function DateRangePicker({
  * Same picker as the dashboard for views whose API takes "the last N days".
  * Value in and out is `days` (so it fits URL state); the picked range's length is what counts.
  */
-export function PeriodPicker({ days, onChange, maxDays = 90 }: { days: number; onChange: (days: number) => void; maxDays?: number }) {
-  // "Today" differs between server and browser, so the range only exists once mounted.
-  const mounted = useSyncExternalStore(
+/** False on the server and during hydration, true afterwards (for values that depend on "now"). */
+export function useMounted() {
+  return useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
+}
+
+export function PeriodPicker({ days, onChange, maxDays = 90 }: { days: number; onChange: (days: number) => void; maxDays?: number }) {
+  // "Today" differs between server and browser, so the range only exists once mounted.
+  const mounted = useMounted();
   const range = useMemo(() => (mounted ? rangeFromDays(days, new Date()) : undefined), [mounted, days]);
   return <DateRangePicker value={range} onChange={(r) => onChange(daysFromRange(r, maxDays))} maxDays={maxDays} />;
 }

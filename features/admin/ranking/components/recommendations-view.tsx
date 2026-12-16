@@ -1,7 +1,7 @@
 "use client";
 
 import { PeriodPicker } from "@/components/shared/date-range-picker";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 
@@ -36,10 +36,13 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
   const canManage = useCan("catalog:manage");
   const [enabled, setEnabled] = useState(forYou.enabled);
   const [limit, setLimit] = useState(forYou.default_limit);
-  useEffect(() => {
+  const [seen, setSeen] = useState(`${forYou.enabled}:${forYou.default_limit}`);
+  if (seen !== `${forYou.enabled}:${forYou.default_limit}`) {
+    // Saved settings changed on the server: show them (adjusting state while rendering, not in an effect).
+    setSeen(`${forYou.enabled}:${forYou.default_limit}`);
     setEnabled(forYou.enabled);
     setLimit(forYou.default_limit);
-  }, [forYou.enabled, forYou.default_limit]);
+  }
   const dirty = enabled !== forYou.enabled || limit !== forYou.default_limit;
   const save = useMutation({
     mutationFn: () => updateForYouSettings({ enabled, default_limit: limit }),

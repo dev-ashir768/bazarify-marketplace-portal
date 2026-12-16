@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -10,6 +10,7 @@ import type { DateRange } from "react-day-picker";
 import {
   DateRangePicker,
   daysFromRange,
+  useMounted,
   rangeFromDays,
 } from "@/components/shared/date-range-picker";
 import { PageHeader } from "@/components/shared/page-header";
@@ -206,10 +207,9 @@ export function DashboardView() {
   const { data: me } = useSession();
   const canAnalytics = useCan("analytics:read");
   const canOrders = useCan("orders:read");
-  const [range, setRange] = useState<DateRange | undefined>(undefined);
-  useEffect(() => {
-    setRange(rangeFromDays(30, new Date()));
-  }, []);
+  const [picked, setRange] = useState<DateRange | undefined>(undefined);
+  const mounted = useMounted(); // "today" differs between server and browser: default range only after mount
+  const range = useMemo(() => picked ?? (mounted ? rangeFromDays(30, new Date()) : undefined), [picked, mounted]);
   const days = useMemo(() => daysFromRange(range, 90), [range]);
   const overview = useQuery({ queryKey: queryKeys.analytics.overview(), queryFn: getOverview, enabled: canAnalytics });
   const o = overview.data;

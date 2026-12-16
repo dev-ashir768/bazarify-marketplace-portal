@@ -21,9 +21,12 @@ export function SearchFilter({
   className?: string;
 }) {
   const [text, setText] = useState(value ?? "");
-  useEffect(() => {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    // The URL changed (e.g. filters reset): show it. Adjusting state while rendering, not in an effect.
+    setSeen(value);
     setText(value ?? "");
-  }, [value]);
+  }
   useEffect(() => {
     const t = setTimeout(() => {
       if ((text.trim() || undefined) !== (value || undefined)) onChange(text.trim() || undefined);

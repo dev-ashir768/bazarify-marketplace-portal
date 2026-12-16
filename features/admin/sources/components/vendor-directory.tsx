@@ -70,24 +70,18 @@ function Directory({ source }: { source: Source }) {
 
   // Poll until last_refreshed_at advances (success) or last_refresh_error is set again (this attempt failed).
   // Prior failures used to block polling via `!last_refresh_error`, so "Refresh list" looked dead after a fail.
-  const refreshing =
-    waitingSince !== null && !((source.last_refreshed_at ?? "") > waitingSince) && !source.last_refresh_error;
+  const refreshed = waitingSince !== null && (source.last_refreshed_at ?? "") > waitingSince;
+  const refreshing = waitingSince !== null && !refreshed && !source.last_refresh_error;
   useEffect(() => {
     if (!refreshing) return;
     const t = setInterval(() => qc.invalidateQueries({ queryKey: queryKeys.sources.list() }), 4000);
     return () => clearInterval(t);
   }, [refreshing, qc]);
   useEffect(() => {
-    if (waitingSince === null) return;
-    if ((source.last_refreshed_at ?? "") > waitingSince) {
-      setWaitingSince(null);
-      qc.invalidateQueries({ queryKey: ["sources", "vendors"] });
-      toast.add({ title: "Vendor list updated", description: `${formatNumber(source.vendor_count)} vendors`, type: "success" });
-    }
-  }, [source.last_refreshed_at, source.vendor_count, waitingSince, qc]);
-  useEffect(() => {
-    if (waitingSince !== null && source.last_refresh_error) setWaitingSince(null);
-  }, [source.last_refresh_error, waitingSince]);
+    if (!refreshed) return;
+    qc.invalidateQueries({ queryKey: ["sources", "vendors"] });
+    toast.add({ title: "Vendor list updated", description: `${formatNumber(source.vendor_count)} vendors`, type: "success" });
+  }, [refreshed, source.vendor_count, qc]);
 
   const refresh = useMutation({
     mutationFn: () => refreshSource(source.id),

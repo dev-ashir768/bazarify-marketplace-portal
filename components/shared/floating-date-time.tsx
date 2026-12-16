@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, Clock, X } from "lucide-react";
 
@@ -52,19 +52,21 @@ export function FloatingDateTime({
   defaultTime?: string;
   className?: string;
 }) {
-  const [value, setValue] = useState<Date | undefined>(undefined);
+  const [value, setValue] = useState<Date | undefined>(() => parseDefault(defaultValue));
+  const [seenDefault, setSeenDefault] = useState(defaultValue);
+  if (seenDefault !== defaultValue) {
+    setSeenDefault(defaultValue);
+    setValue(parseDefault(defaultValue));
+  }
   const [draft, setDraft] = useState<Date | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const id = `${name}-trigger`;
   const [defaultHour, defaultMinute] = defaultTime.split(":");
 
-  useEffect(() => {
-    setValue(parseDefault(defaultValue));
-  }, [defaultValue]);
-
-  useEffect(() => {
-    if (open) setDraft(value);
-  }, [open, value]);
+  function handleOpenChange(next: boolean) {
+    if (next) setDraft(value);
+    setOpen(next);
+  }
 
   const hour = draft ? pad(draft.getHours()) : (defaultHour ?? "00");
   const minute = draft ? pad(draft.getMinutes()) : (defaultMinute ?? "00");
@@ -94,7 +96,7 @@ export function FloatingDateTime({
   return (
     <FieldShell label={label} name={name} hint={hint} htmlFor={id} filled={!!value} className={className}>
       <input type="hidden" name={name} value={value ? toLocalValue(value) : ""} />
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           id={id}
           className="flex h-12.5 w-full items-center gap-2 bg-transparent px-4 text-left text-sm text-ink outline-none"
