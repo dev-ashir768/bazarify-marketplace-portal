@@ -25,9 +25,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "uv run uvicorn app.main:app --port 8000",
+      command: "uv run uvicorn app.main:app --port 8003",
       cwd: "../marketplace-apis",
-      url: "http://localhost:8000/health",
+      url: "http://localhost:8003/health",
       reuseExistingServer: true,
       timeout: 60_000,
     },

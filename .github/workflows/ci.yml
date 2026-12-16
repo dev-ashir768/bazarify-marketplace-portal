@@ -88,7 +88,7 @@ jobs:
       SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789abcdef
       CREDENTIALS_ENCRYPTION_KEY: rQ1n0kq3cX5S7m1o3Xb1C2l3a4b5c6d7e8f9g0h1i2k=
       # Portal
-      API_URL: http://localhost:8000/api/v1
+      API_URL: http://localhost:8003/api/v1
       E2E_EMAIL: ci-admin@example.com
     steps:
       - uses: actions/checkout@v4

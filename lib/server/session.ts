@@ -7,7 +7,7 @@ import type { NextResponse } from "next/server";
  * handlers (/api/auth/*). Every portal API call goes through /api/bff/*, which attaches the
  * access token server-side and refreshes it when it expires.
  */
-export const API_URL = (process.env.API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
+export const API_URL = (process.env.API_URL ?? "http://localhost:8003/api/v1").replace(/\/$/, "");
 
 export const ACCESS_COOKIE = "bz_at";
 export const REFRESH_COOKIE = "bz_rt";
