@@ -9,6 +9,7 @@ import { QueryError } from "@/components/shared/query-error";
 import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { FloatingSelect } from "@/components/shared/floating-select";
+import { FloatingTime } from "@/components/shared/floating-time";
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { IconButton } from "@/components/shared/icon-button";
 import {
@@ -91,21 +92,18 @@ function ScheduleCard() {
           }}
         >
           <fieldset disabled={!canManage} className="contents">
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Daily</p>
-              <OutlinedInput
+              <FloatingTime
                 label="Time (UTC)"
-                id="daily_time"
                 name="daily_time"
-                type="time"
-                required
                 value={form.daily_time}
-                onChange={(e) => set({ daily_time: e.target.value })}
+                onChange={(t) => set({ daily_time: t })}
                 hint={`${localTime(form.daily_time)} your time`}
               />
               {num("keep_daily", "Keep the last", "daily backups (1–90)", 1, 90)}
             </div>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Weekly copy</p>
               <FloatingSelect
                 label="Day of the week"
@@ -117,9 +115,10 @@ function ScheduleCard() {
                 isSearchable={false}
                 portalMenu
               />
+              <p className="-mt-1.5 text-xs text-ink-muted">Copy of that day&apos;s backup</p>
               {num("keep_weekly", "Keep the last", "weekly copies (0 = don't make them)", 0, 52)}
             </div>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Monthly copy</p>
               <FloatingSelect
                 label="Day of the month"
@@ -131,6 +130,7 @@ function ScheduleCard() {
                 isSearchable={false}
                 portalMenu
               />
+              <p className="-mt-1.5 text-xs text-ink-muted">Copy of that day&apos;s backup</p>
               {num("keep_monthly", "Keep the last", "monthly copies (0 = don't make them)", 0, 36)}
             </div>
             {canManage && (
