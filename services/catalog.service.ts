@@ -99,6 +99,10 @@ export async function listImages(params: {
 export async function updateImage(id: string, body: Schema<"ImageAdminUpdate">) {
   return (await apiClient.patch<AdminImage>(`/admin/images/${id}`, body)).data;
 }
+/** Re-process chosen images, or every image matching the list filters (`all_matching`). */
+export async function reprocessImages(body: Schema<"BulkReprocessIn">) {
+  return (await apiClient.post<{ queued: number }>("/admin/images/reprocess", body)).data;
+}
 export async function reprocessImage(id: string) {
   return (await apiClient.post<{ task_id: string }>(`/admin/images/${id}/reprocess`)).data;
 }

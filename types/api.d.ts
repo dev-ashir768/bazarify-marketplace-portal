@@ -445,6 +445,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/images/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprocess Images
+         * @description Download and check many images again (e.g. every "Inaccessible" one after a vendor fixed
+         *     their links). Queued on the images worker; the list shows them as processing meanwhile.
+         */
+        post: operations["reprocess_images_api_v1_admin_images_reprocess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/images/settings": {
         parameters: {
             query?: never;
@@ -3111,6 +3132,28 @@ export interface components {
             category_id: string | null;
             /** Product Ids */
             product_ids: string[];
+        };
+        /**
+         * BulkReprocessIn
+         * @description Either `image_ids`, or `all_matching` with the same filters as the list.
+         */
+        BulkReprocessIn: {
+            /**
+             * All Matching
+             * @default false
+             */
+            all_matching: boolean;
+            /** Image Ids */
+            image_ids?: string[] | null;
+            /**
+             * Include Inactive
+             * @default false
+             */
+            include_inactive: boolean;
+            processing_status?: components["schemas"]["ProcessingStatus"] | null;
+            /** Product Id */
+            product_id?: string | null;
+            quality_status?: components["schemas"]["QualityStatus"] | null;
         };
         /** BulkResult */
         BulkResult: {
@@ -6577,6 +6620,50 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reprocess_images_api_v1_admin_images_reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkReprocessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (any 4xx/5xx) */
@@ -10563,6 +10650,8 @@ export interface operations {
                 max_price?: number | string | null;
                 in_stock?: boolean | null;
                 sort?: "relevance" | "price_asc" | "price_desc" | "newest" | "rating" | "popularity";
+                /** @description category: round-robin root categories (home Product Wise) */
+                diversify?: "category" | null;
                 facets?: boolean;
                 limit?: number;
                 offset?: number;

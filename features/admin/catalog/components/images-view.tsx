@@ -6,12 +6,23 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { ArrowDown, ArrowUp, RefreshCw, Star, X } from "lucide-react";
 
 import { OutlinedInput } from "@/components/shared/outlined-field";
-import { FilterBar, SelectFilter } from "@/components/shared/filters";
+import { SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { Pager } from "@/components/shared/pager";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
@@ -21,7 +32,8 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { toApiError } from "@/lib/api-error";
 import { formatDateTime, formatNumber, humanize } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
-import { listImages, reorderImages, reprocessImage, updateImage, type AdminImage } from "@/services/catalog.service";
+import { cn } from "@/lib/utils";
+import { listImages, reorderImages, reprocessImage, reprocessImages, updateImage, type AdminImage } from "@/services/catalog.service";
 import { IconButton } from "@/components/shared/icon-button";
 
 const LIMIT = 48;
@@ -112,6 +124,104 @@ function ImageSheet({ img, onClose }: { img: AdminImage; onClose: () => void }) 
   );
 }
 
+const PROCESSING = ["pending", "processing", "done", "failed"];
+
+/** Selected cards, or "every image matching the filters" (can be more than one page). */
+type Selection = { ids: Set<string>; all: boolean };
+type ReprocessBody = Parameters<typeof reprocessImages>[0];
+
+function BulkBar({
+  pageIds,
+  total,
+  sel,
+  setSel,
+  filters,
+}: {
+  pageIds: string[];
+  total: number;
+  sel: Selection;
+  setSel: (s: Selection) => void;
+  filters: { product_id?: string; quality_status?: string; include_inactive: boolean; processing_status?: string };
+}) {
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const pageAll = pageIds.length > 0 && pageIds.every((id) => sel.ids.has(id));
+  const count = sel.all ? total : sel.ids.size;
+  const run = useMutation({
+    mutationFn: () =>
+      reprocessImages(
+        sel.all
+          ? {
+              all_matching: true,
+              include_inactive: filters.include_inactive,
+              product_id: filters.product_id || null,
+              quality_status: (filters.quality_status || null) as ReprocessBody["quality_status"],
+              processing_status: (filters.processing_status || null) as ReprocessBody["processing_status"],
+            }
+          : { all_matching: false, include_inactive: false, image_ids: [...sel.ids] },
+      ),
+    onSuccess: ({ queued }) => {
+      setConfirming(false);
+      setSel({ ids: new Set(), all: false });
+      qc.invalidateQueries({ queryKey: ["catalog", "images"] });
+      toast.add({ title: `Re-processing ${formatNumber(queued)} images`, description: "They're downloaded and checked again in the background.", type: "success" });
+    },
+    onError: (e) => {
+      setConfirming(false);
+      toast.add({ title: "Couldn't start re-processing", description: toApiError(e).display, type: "error" });
+    },
+  });
+
+  return (
+    <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-background/95 px-3 py-2 ring-1 ring-border backdrop-blur">
+      <label className="flex cursor-pointer items-center gap-2 text-sm">
+        <Checkbox
+          checked={pageAll || sel.all}
+          indeterminate={!pageAll && !sel.all && sel.ids.size > 0}
+          onCheckedChange={(on) => setSel({ ids: on ? new Set(pageIds) : new Set(), all: false })}
+          aria-label="Select every image on this page"
+        />
+        {count > 0 ? <span className="font-medium">{formatNumber(count)} selected</span> : <span className="text-ink-muted">Select page</span>}
+      </label>
+      {pageAll && !sel.all && total > pageIds.length && (
+        <button type="button" className="text-sm font-medium text-brand hover:underline" onClick={() => setSel({ ids: new Set(), all: true })}>
+          Select all {formatNumber(total)} matching
+        </button>
+      )}
+      {sel.all && <span className="text-sm text-ink-muted">Every image matching the filters, on all pages.</span>}
+      <span className="ml-auto flex items-center gap-2">
+        {count > 0 && (
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setSel({ ids: new Set(), all: false })}>
+              Clear
+            </Button>
+            <Button size="sm" disabled={run.isPending} onClick={() => (count > 1 ? setConfirming(true) : run.mutate())}>
+              <RefreshCw className="size-3.5" /> Re-process {formatNumber(count)}
+            </Button>
+          </>
+        )}
+      </span>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Re-process {formatNumber(count)} images?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Each image is downloaded from the vendor again, checked and its optimised copies remade. It runs in the background; large
+              batches can take a while. Products keep their current images until each one is done.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={run.isPending} onClick={() => run.mutate()}>
+              {run.isPending ? "Starting…" : "Re-process"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
 export function ImagesView() {
   const url = useUrlState();
   const qc = useQueryClient();
@@ -121,10 +231,16 @@ export function ImagesView() {
   const filters = {
     product_id: productId,
     quality_status: url.get("quality"),
+    processing_status: url.get("processing"),
     include_inactive: url.get("inactive") === "1",
     limit: productId ? 100 : LIMIT,
     offset: url.getNumber("offset", 0),
   };
+  const filterKey = JSON.stringify([filters.product_id, filters.quality_status, filters.processing_status, filters.include_inactive]);
+  const [sel, setSel] = useState<Selection & { key: string }>({ ids: new Set(), all: false, key: filterKey });
+  // New filters = a different set of images: drop the old selection (derived during render).
+  const selection: Selection = sel.key === filterKey ? sel : { ids: new Set(), all: false };
+  const setSelection = (s: Selection) => setSel({ ...s, key: filterKey });
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.catalog.images(filters),
     queryFn: () => listImages(filters),
@@ -144,6 +260,15 @@ export function ImagesView() {
     [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
     reorder.mutate(ids);
   };
+  const toggle = (id: string) => {
+    if (selection.all) return setSelection({ ids: new Set(items.map((x) => x.id).filter((x) => x !== id)), all: false });
+    const ids = new Set(selection.ids);
+    if (ids.has(id)) ids.delete(id);
+    else ids.add(id);
+    setSelection({ ids, all: false });
+  };
+  const isSelected = (id: string) => selection.all || selection.ids.has(id);
+  const selecting = selection.all || selection.ids.size > 0;
 
   return (
     <div>
@@ -158,7 +283,7 @@ export function ImagesView() {
           )
         }
       />
-      <FilterBar>
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,16rem))_1fr] lg:items-center">
         <SelectFilter
           label="Quality"
           allLabel="Any quality"
@@ -167,28 +292,64 @@ export function ImagesView() {
           options={QUALITY.map((q) => ({ value: q, label: humanize(q) }))}
         />
         <SelectFilter
-          label="Active"
+          label="Processing"
+          allLabel="Any state"
+          value={filters.processing_status}
+          onChange={(processing) => url.set({ processing })}
+          options={PROCESSING.map((q) => ({ value: q, label: humanize(q) }))}
+        />
+        <SelectFilter
+          label="Showing"
           allLabel="Active images"
           value={url.get("inactive")}
           onChange={(inactive) => url.set({ inactive })}
           options={[{ value: "1", label: "Include removed images" }]}
         />
-      </FilterBar>
+        <p className="text-sm text-ink-muted sm:col-span-2 lg:col-span-1 lg:text-right">
+          {data ? `${formatNumber(data.total)} images` : "…"}
+        </p>
+      </div>
+      {canManage && items.length > 0 && (
+        <BulkBar pageIds={items.map((x) => x.id)} total={data?.total ?? 0} sel={selection} setSel={setSelection} filters={filters} />
+      )}
       {error && <QueryError error={error} onRetry={() => refetch()} />}
       {isLoading && <Skeleton className="h-64 w-full" />}
       {data && items.length === 0 && <p className="rounded-lg border border-border bg-background p-8 text-center text-sm text-ink-muted">No images match.</p>}
-      <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 ${isFetching ? "opacity-70" : ""}`}>
+      <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6", isFetching && "opacity-70")}>
         {items.map((img, i) => (
-          <div key={img.id} className="group overflow-hidden rounded-xl bg-background ring-1 ring-border">
-            <button type="button" onClick={() => setOpen(img)} className="block w-full" aria-label="Open image details">
+          <div
+            key={img.id}
+            className={cn(
+              "group relative overflow-hidden rounded-xl bg-background ring-1 ring-border transition-shadow",
+              isSelected(img.id) && "ring-2 ring-brand",
+            )}
+          >
+            {canManage && (
+              <Checkbox
+                checked={isSelected(img.id)}
+                onCheckedChange={() => toggle(img.id)}
+                aria-label="Select image"
+                className={cn(
+                  "absolute top-2 left-2 z-10 size-5 bg-white shadow-sm transition-opacity",
+                  !selecting && !isSelected(img.id) && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                )}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => (selecting && canManage ? toggle(img.id) : setOpen(img))}
+              className="block w-full"
+              aria-label={selecting ? "Select image" : "Open image details"}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- served by the media endpoint */}
-              <img src={media(img.id)} alt={img.alt_text ?? ""} loading="lazy" className="aspect-square w-full bg-surface object-cover" />
+              <img src={media(img.id)} alt={img.alt_text ?? ""} loading="lazy" className="aspect-square w-full bg-surface object-contain" />
             </button>
             <div className="flex items-center justify-between gap-1 p-2">
-              <span className="flex flex-wrap gap-1">
+              <span className="flex min-w-0 flex-wrap gap-1">
                 <StatusBadge status={img.quality_status} />
                 {img.is_primary && <StatusBadge tone="info" label="Main" />}
                 {img.duplicate_of_id && <StatusBadge label="Duplicate" />}
+                {img.processing_status !== "done" && <StatusBadge tone="neutral" label={humanize(img.processing_status)} />}
               </span>
               {productId && canManage && (
                 <span className="flex">
