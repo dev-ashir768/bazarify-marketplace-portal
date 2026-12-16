@@ -3517,6 +3517,30 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /**
+         * CategoryWithCount
+         * @description Public category: `product_count` = visible products in it and in its subcategories.
+         */
+        CategoryWithCount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Path */
+            path: string;
+            /**
+             * Product Count
+             * @default 0
+             */
+            product_count: number;
+            /** Slug */
+            slug: string;
+        };
         /** CitiesOut */
         CitiesOut: {
             /** Cities */
@@ -11074,7 +11098,10 @@ export interface operations {
     };
     list_categories_api_v1_categories_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Storefront mode: hide categories nobody can buy from yet */
+                only_with_products?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11087,7 +11114,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CategoryOut"][];
+                    "application/json": components["schemas"]["CategoryWithCount"][];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (any 4xx/5xx) */
