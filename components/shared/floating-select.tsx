@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Select, { components, type InputProps, type MenuPlacement, type SingleValue } from "react-select";
 
 import { cn } from "@/lib/utils";
@@ -33,8 +33,9 @@ type FloatingSelectProps = {
   noOptionsText?: string;
   menuPlacement?: MenuPlacement;
   /**
-   * Render the menu at the page level so table headers/frames can't cover or clip it. Not for
-   * selects inside dialogs: the dialog treats clicks outside itself as "close".
+   * Render the menu at the page level so cards (overflow: hidden), table headers and frames can't
+   * clip or cover it. Default: on, except inside dialogs/sheets, which treat clicks outside
+   * themselves as "close" (there the menu opens in place).
    */
   portalMenu?: boolean;
   className?: string;
@@ -57,7 +58,7 @@ export function FloatingSelect({
   placeholder = "Select…",
   noOptionsText = "No options",
   menuPlacement = "auto",
-  portalMenu = false,
+  portalMenu,
   className,
   inputRef,
 }: FloatingSelectProps) {
@@ -67,9 +68,14 @@ export function FloatingSelect({
   const current = controlled ? value : own;
   const selected = items.find((item) => item.value === current) ?? null;
   const inputId = `${name}-select`;
+  const box = useRef<HTMLDivElement>(null);
+  // Decided when the menu opens (an event, not render), so it follows where the field is.
+  const [inDialog, setInDialog] = useState(false);
+  const portal = portalMenu ?? !inDialog;
 
   return (
     <FieldShell label={label} name={inputId} error={error} filled={selected !== null} className={className}>
+      <div ref={box} className="contents">
       <Select<SelectOption, false>
         unstyled
         name={name}
@@ -89,11 +95,14 @@ export function FloatingSelect({
           onChange?.(option?.value || undefined);
         }}
         onBlur={onBlur}
+        onMenuOpen={() => setInDialog(!!box.current?.closest('[role="dialog"], [role="alertdialog"]'))}
         placeholder={placeholder}
         noOptionsMessage={() => noOptionsText}
         menuPlacement={menuPlacement}
-        menuPortalTarget={portalMenu && typeof document !== "undefined" ? document.body : undefined}
-        menuPosition={portalMenu ? "fixed" : "absolute"}
+        menuPortalTarget={portal && typeof document !== "undefined" ? document.body : undefined}
+        menuPosition={portal ? "fixed" : "absolute"}
+        // Fixed menus don't follow the page: close on scroll instead of floating detached.
+        closeMenuOnScroll={portal ? (e) => !(e.target instanceof Element && e.target.closest(".bz-select-menu")) : false}
         // react-select sets z-index 1 inline on these; classes can't beat it.
         styles={{ menuPortal: (base) => ({ ...base, zIndex: 60 }), menu: (base) => ({ ...base, zIndex: 50 }) }}
         aria-invalid={error ? true : undefined}
@@ -110,7 +119,7 @@ export function FloatingSelect({
           indicatorSeparator: () => "hidden",
           dropdownIndicator: ({ isFocused, selectProps }) =>
             cn("rounded-md p-1 text-ink transition-transform", isFocused && "text-brand", selectProps.menuIsOpen && "rotate-180"),
-          menu: () => "z-50 my-2 overflow-hidden rounded-md border border-input bg-white p-1 shadow-lg",
+          menu: () => "bz-select-menu z-50 my-2 overflow-hidden rounded-md border border-input bg-white p-1 shadow-lg",
           menuList: () => "max-h-64",
           option: ({ isFocused, isSelected }) =>
             cn(
@@ -121,6 +130,7 @@ export function FloatingSelect({
           noOptionsMessage: () => "px-3 py-2.5 text-sm text-ink-muted",
         }}
       />
+      </div>
     </FieldShell>
   );
 }
