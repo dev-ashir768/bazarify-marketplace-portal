@@ -21,10 +21,10 @@ function sizeOptions(current: number) {
   return sizes.map((n) => ({ value: String(n), label: String(n) }));
 }
 
-function RowsPerPage({ value, onChange }: { value: number; onChange: (size: number) => void }) {
+function RowsPerPage({ value, onChange, unit = "rows" }: { value: number; onChange: (size: number) => void; unit?: string }) {
   return (
     <FloatingSelect
-      label="Rows per page"
+      label={`${unit[0].toUpperCase()}${unit.slice(1)} per page`}
       name="rows-per-page"
       options={sizeOptions(value)}
       value={String(value)}
@@ -46,6 +46,8 @@ export type ServerPagination = {
   onOffset: (offset: number) => void;
   /** Shows the rows-per-page select; should go back to the first page. */
   onLimit?: (limit: number) => void;
+  /** What a row is called in the footer ("rows", "images"). */
+  unit?: string;
 };
 
 export function DataTablePagination({ server }: { server?: ServerPagination }) {
@@ -123,7 +125,8 @@ export function DataTablePagination({ server }: { server?: ServerPagination }) {
   );
 }
 
-function ServerFooter({ total, limit, offset, onOffset, onLimit }: ServerPagination) {
+/** Footer for server-paged lists; also used outside a table (e.g. image grids). */
+export function ServerFooter({ total, limit, offset, onOffset, onLimit, unit = "rows" }: ServerPagination) {
   const count = total ?? 0;
   const page = Math.floor(offset / limit) + 1;
   const pages = Math.max(1, Math.ceil(count / limit));
@@ -134,10 +137,10 @@ function ServerFooter({ total, limit, offset, onOffset, onLimit }: ServerPaginat
       <p className="text-xs text-ink-muted">
         {count
           ? `${formatNumber(offset + 1)}–${formatNumber(Math.min(offset + limit, count))} of ${formatNumber(count)}`
-          : "0 rows"}
+          : `0 ${unit}`}
       </p>
       <div className="flex flex-wrap items-center gap-4">
-        {onLimit && <RowsPerPage value={limit} onChange={onLimit} />}
+        {onLimit && <RowsPerPage value={limit} onChange={onLimit} unit={unit} />}
         <p className="text-xs font-medium text-ink">
           Page {page} of {pages}
         </p>

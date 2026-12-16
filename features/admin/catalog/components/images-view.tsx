@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, RefreshCw, Star, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageOff, ListFilter, RefreshCw, Star, X } from "lucide-react";
 
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
-import { Pager } from "@/components/shared/pager";
+import { ServerFooter } from "@/components/data-table/data-table-pagination";
 import { QueryError } from "@/components/shared/query-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { portalHref } from "@/config/routes";
@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { listImages, reorderImages, reprocessImage, reprocessImages, updateImage, type AdminImage } from "@/services/catalog.service";
 import { IconButton } from "@/components/shared/icon-button";
 
-const LIMIT = 48;
+const LIMIT = 50;
 const QUALITY = ["approved", "low_resolution", "blurry", "invalid", "inaccessible", "processing_failed", "processing"];
 
 /** Optimised image via our media endpoint (falls back to the vendor URL while it's being made). */
@@ -125,11 +125,93 @@ function ImageSheet({ img, onClose }: { img: AdminImage; onClose: () => void }) 
 }
 
 const PROCESSING = ["pending", "processing", "done", "failed"];
+const FILTER_KEYS = ["quality", "processing", "inactive"] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
+type FilterDraft = Partial<Record<FilterKey, string>>;
 
 /** Selected cards, or "every image matching the filters" (can be more than one page). */
 type Selection = { ids: Set<string>; all: boolean };
 type ReprocessBody = Parameters<typeof reprocessImages>[0];
+type ListFilters = { product_id?: string; quality_status?: string; include_inactive: boolean; processing_status?: string };
 
+/** Same pattern as the table toolbar: a Filters button (with a count) opening a sheet with Apply / Reset. */
+function FiltersButton({ values, onApply }: { values: FilterDraft; onApply: (v: FilterDraft) => void }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<FilterDraft>({});
+  const active = FILTER_KEYS.filter((k) => values[k]).length;
+  const set = (k: FilterKey) => (v: string | undefined) => setDraft((d) => ({ ...d, [k]: v }));
+  const apply = (v: FilterDraft) => {
+    onApply(v);
+    setOpen(false);
+  };
+  return (
+    <>
+      <IconButton
+        variant="outline"
+        size="icon"
+        className="relative size-9 rounded-lg"
+        label="Filters"
+        onClick={() => {
+          setDraft({ ...values });
+          setOpen(true);
+        }}
+      >
+        <ListFilter />
+        {active > 0 && (
+          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-brand text-[10px] font-semibold text-white">
+            {active}
+          </span>
+        )}
+      </IconButton>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="gap-0 sm:max-w-md">
+          <SheetHeader className="border-b border-border">
+            <SheetTitle>Filters</SheetTitle>
+            <SheetDescription>Narrow the images shown.</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+            <SelectFilter
+              label="Quality"
+              allLabel="Any quality"
+              value={draft.quality}
+              onChange={set("quality")}
+              options={QUALITY.map((q) => ({ value: q, label: humanize(q) }))}
+            />
+            <SelectFilter
+              label="Processing"
+              allLabel="Any state"
+              value={draft.processing}
+              onChange={set("processing")}
+              options={PROCESSING.map((q) => ({ value: q, label: humanize(q) }))}
+            />
+            <SelectFilter
+              label="Showing"
+              allLabel="Active images"
+              value={draft.inactive}
+              onChange={set("inactive")}
+              options={[{ value: "1", label: "Include removed images" }]}
+            />
+          </div>
+          <SheetFooter className="mt-auto flex-row items-center justify-between gap-2 border-t border-border sm:flex-row">
+            <Button type="button" variant="ghost" onClick={() => apply({})}>
+              Reset filters
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={() => apply(draft)}>
+                Apply
+              </Button>
+            </div>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+/** Shown while images are selected (same look as the Products bulk bar). */
 function BulkBar({
   pageIds,
   total,
@@ -141,12 +223,13 @@ function BulkBar({
   total: number;
   sel: Selection;
   setSel: (s: Selection) => void;
-  filters: { product_id?: string; quality_status?: string; include_inactive: boolean; processing_status?: string };
+  filters: ListFilters;
 }) {
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const pageAll = pageIds.length > 0 && pageIds.every((id) => sel.ids.has(id));
   const count = sel.all ? total : sel.ids.size;
+  const clear = () => setSel({ ids: new Set(), all: false });
   const run = useMutation({
     mutationFn: () =>
       reprocessImages(
@@ -162,9 +245,9 @@ function BulkBar({
       ),
     onSuccess: ({ queued }) => {
       setConfirming(false);
-      setSel({ ids: new Set(), all: false });
+      clear();
       qc.invalidateQueries({ queryKey: ["catalog", "images"] });
-      toast.add({ title: `Re-processing ${formatNumber(queued)} images`, description: "They're downloaded and checked again in the background.", type: "success" });
+      toast.add({ title: `Re-processing ${formatNumber(queued)} image(s)`, description: "They're downloaded and checked again in the background.", type: "success" });
     },
     onError: (e) => {
       setConfirming(false);
@@ -173,33 +256,22 @@ function BulkBar({
   });
 
   return (
-    <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-background/95 px-3 py-2 ring-1 ring-border backdrop-blur">
-      <label className="flex cursor-pointer items-center gap-2 text-sm">
-        <Checkbox
-          checked={pageAll || sel.all}
-          indeterminate={!pageAll && !sel.all && sel.ids.size > 0}
-          onCheckedChange={(on) => setSel({ ids: on ? new Set(pageIds) : new Set(), all: false })}
-          aria-label="Select every image on this page"
-        />
-        {count > 0 ? <span className="font-medium">{formatNumber(count)} selected</span> : <span className="text-ink-muted">Select page</span>}
-      </label>
+    <div className="mb-3 flex flex-col gap-2 rounded-lg border border-primary/30 bg-sidebar-accent/40 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <p className="text-sm font-medium">
+        {sel.all ? `All ${formatNumber(total)} matching images selected` : `${formatNumber(count)} selected`}
+      </p>
       {pageAll && !sel.all && total > pageIds.length && (
-        <button type="button" className="text-sm font-medium text-brand hover:underline" onClick={() => setSel({ ids: new Set(), all: true })}>
+        <Button variant="link" className="h-auto p-0" onClick={() => setSel({ ids: new Set(), all: true })}>
           Select all {formatNumber(total)} matching
-        </button>
+        </Button>
       )}
-      {sel.all && <span className="text-sm text-ink-muted">Every image matching the filters, on all pages.</span>}
-      <span className="ml-auto flex items-center gap-2">
-        {count > 0 && (
-          <>
-            <Button size="sm" variant="ghost" onClick={() => setSel({ ids: new Set(), all: false })}>
-              Clear
-            </Button>
-            <Button size="sm" disabled={run.isPending} onClick={() => (count > 1 ? setConfirming(true) : run.mutate())}>
-              <RefreshCw className="size-3.5" /> Re-process {formatNumber(count)}
-            </Button>
-          </>
-        )}
+      <span className="flex gap-2 sm:ml-auto">
+        <Button disabled={run.isPending} onClick={() => (count > 1 ? setConfirming(true) : run.mutate())}>
+          <RefreshCw /> Re-process
+        </Button>
+        <Button variant="ghost" onClick={clear}>
+          Clear selection
+        </Button>
       </span>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
@@ -222,6 +294,24 @@ function BulkBar({
   );
 }
 
+/** Square preview; a broken or missing file shows an explicit "can't load" state instead of a blank box. */
+function Preview({ img }: { img: AdminImage }) {
+  const [broken, setBroken] = useState(false);
+  if (broken)
+    return (
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 bg-surface p-3 text-center text-ink-muted">
+        <ImageOff className="size-6" />
+        <span className="line-clamp-2 text-xs">{img.error_message || "Couldn't load image"}</span>
+      </div>
+    );
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- served by the media endpoint
+    <img src={media(img.id)} alt={img.alt_text ?? ""} loading="lazy" onError={() => setBroken(true)} className="aspect-square w-full bg-surface object-contain" />
+  );
+}
+
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6";
+
 export function ImagesView() {
   const url = useUrlState();
   const qc = useQueryClient();
@@ -233,7 +323,7 @@ export function ImagesView() {
     quality_status: url.get("quality"),
     processing_status: url.get("processing"),
     include_inactive: url.get("inactive") === "1",
-    limit: productId ? 100 : LIMIT,
+    limit: productId ? 100 : url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const filterKey = JSON.stringify([filters.product_id, filters.quality_status, filters.processing_status, filters.include_inactive]);
@@ -255,13 +345,14 @@ export function ImagesView() {
     onError: (e) => toast.add({ title: "Couldn't reorder", description: toApiError(e).display, type: "error" }),
   });
   const items = data?.items ?? [];
+  const pageIds = items.map((x) => x.id);
   const move = (i: number, dir: -1 | 1) => {
-    const ids = items.map((x) => x.id);
+    const ids = [...pageIds];
     [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
     reorder.mutate(ids);
   };
   const toggle = (id: string) => {
-    if (selection.all) return setSelection({ ids: new Set(items.map((x) => x.id).filter((x) => x !== id)), all: false });
+    if (selection.all) return setSelection({ ids: new Set(pageIds.filter((x) => x !== id)), all: false });
     const ids = new Set(selection.ids);
     if (ids.has(id)) ids.delete(id);
     else ids.add(id);
@@ -269,12 +360,19 @@ export function ImagesView() {
   };
   const isSelected = (id: string) => selection.all || selection.ids.has(id);
   const selecting = selection.all || selection.ids.size > 0;
+  const pageAll = pageIds.length > 0 && pageIds.every((id) => isSelected(id));
+  const pageSome = !pageAll && pageIds.some((id) => isSelected(id));
+  const filterValues: FilterDraft = { quality: filters.quality_status, processing: filters.processing_status, inactive: url.get("inactive") };
 
   return (
     <div>
       <PageHeader
         title="Images"
-        description={productId ? "This product's images, in display order. The first good image is shown in listings." : "Product images: quality checks, optimised copies, problems to fix."}
+        description={
+          productId
+            ? "This product's images, in display order. The first good image is shown in listings."
+            : "Product images: quality checks, optimised copies, problems to fix. Tick images to re-process them."
+        }
         actions={
           productId && (
             <Button variant="outline" onClick={() => url.set({ product: undefined })}>
@@ -283,89 +381,109 @@ export function ImagesView() {
           )
         }
       />
-      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,16rem))_1fr] lg:items-center">
-        <SelectFilter
-          label="Quality"
-          allLabel="Any quality"
-          value={filters.quality_status}
-          onChange={(quality) => url.set({ quality })}
-          options={QUALITY.map((q) => ({ value: q, label: humanize(q) }))}
-        />
-        <SelectFilter
-          label="Processing"
-          allLabel="Any state"
-          value={filters.processing_status}
-          onChange={(processing) => url.set({ processing })}
-          options={PROCESSING.map((q) => ({ value: q, label: humanize(q) }))}
-        />
-        <SelectFilter
-          label="Showing"
-          allLabel="Active images"
-          value={url.get("inactive")}
-          onChange={(inactive) => url.set({ inactive })}
-          options={[{ value: "1", label: "Include removed images" }]}
-        />
-        <p className="text-sm text-ink-muted sm:col-span-2 lg:col-span-1 lg:text-right">
-          {data ? `${formatNumber(data.total)} images` : "…"}
-        </p>
-      </div>
-      {canManage && items.length > 0 && (
-        <BulkBar pageIds={items.map((x) => x.id)} total={data?.total ?? 0} sel={selection} setSel={setSelection} filters={filters} />
-      )}
-      {error && <QueryError error={error} onRetry={() => refetch()} />}
-      {isLoading && <Skeleton className="h-64 w-full" />}
-      {data && items.length === 0 && <p className="rounded-lg border border-border bg-background p-8 text-center text-sm text-ink-muted">No images match.</p>}
-      <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6", isFetching && "opacity-70")}>
-        {items.map((img, i) => (
-          <div
-            key={img.id}
-            className={cn(
-              "group relative overflow-hidden rounded-xl bg-background ring-1 ring-border transition-shadow",
-              isSelected(img.id) && "ring-2 ring-brand",
-            )}
-          >
-            {canManage && (
+      {canManage && selecting && <BulkBar pageIds={pageIds} total={data?.total ?? 0} sel={selection} setSel={setSelection} filters={filters} />}
+      <div className="overflow-hidden rounded-lg border border-border bg-background">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+          {canManage && items.length > 0 ? (
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
               <Checkbox
-                checked={isSelected(img.id)}
-                onCheckedChange={() => toggle(img.id)}
-                aria-label="Select image"
-                className={cn(
-                  "absolute top-2 left-2 z-10 size-5 bg-white shadow-sm transition-opacity",
-                  !selecting && !isSelected(img.id) && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-                )}
+                checked={pageAll}
+                indeterminate={pageSome}
+                onCheckedChange={(on) => setSelection({ ids: on ? new Set(pageIds) : new Set(), all: false })}
+                aria-label="Select every image on this page"
               />
-            )}
-            <button
-              type="button"
-              onClick={() => (selecting && canManage ? toggle(img.id) : setOpen(img))}
-              className="block w-full"
-              aria-label={selecting ? "Select image" : "Open image details"}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- served by the media endpoint */}
-              <img src={media(img.id)} alt={img.alt_text ?? ""} loading="lazy" className="aspect-square w-full bg-surface object-contain" />
-            </button>
-            <div className="flex items-center justify-between gap-1 p-2">
-              <span className="flex min-w-0 flex-wrap gap-1">
-                <StatusBadge status={img.quality_status} />
-                {img.is_primary && <StatusBadge tone="info" label="Main" />}
-                {img.duplicate_of_id && <StatusBadge label="Duplicate" />}
-                {img.processing_status !== "done" && <StatusBadge tone="neutral" label={humanize(img.processing_status)} />}
-              </span>
-              {productId && canManage && (
-                <span className="flex">
-                  <IconButton size="icon-xs" variant="ghost" label="Move earlier" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
-                    <ArrowUp className="size-3" />
-                  </IconButton>
-                  <IconButton size="icon-xs" variant="ghost" label="Move later" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
-                    <ArrowDown className="size-3" />
-                  </IconButton>
-                </span>
-              )}
-            </div>
+              Select page
+            </label>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-1.5">
+            <IconButton variant="outline" size="icon" className="size-9 rounded-lg" label="Refresh" disabled={isFetching} onClick={() => refetch()}>
+              <RefreshCw className={cn(isFetching && "animate-spin")} />
+            </IconButton>
+            <FiltersButton values={filterValues} onApply={(v) => url.set({ quality: v.quality, processing: v.processing, inactive: v.inactive })} />
           </div>
-        ))}
+        </div>
+        <div className="p-4">
+          {error ? (
+            <QueryError error={error} onRetry={() => refetch()} />
+          ) : isLoading ? (
+            <div className={GRID}>
+              {Array.from({ length: 12 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-square w-full rounded-lg" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-muted">No images match.</p>
+          ) : (
+            <ul className={cn(GRID, isFetching && "opacity-60")}>
+              {items.map((img, i) => {
+                const on = isSelected(img.id);
+                return (
+                  <li
+                    key={img.id}
+                    className={cn(
+                      "group relative overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-ink-muted/40",
+                      on && "border-primary bg-sidebar-accent/50 ring-1 ring-primary hover:border-primary",
+                    )}
+                  >
+                    {canManage && (
+                      <Checkbox
+                        checked={on}
+                        onCheckedChange={() => toggle(img.id)}
+                        aria-label="Select image"
+                        className="absolute top-2 left-2 z-10 bg-background shadow-sm"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => (selecting && canManage ? toggle(img.id) : setOpen(img))}
+                      className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+                      aria-label={selecting && canManage ? "Select image" : "Open image details"}
+                    >
+                      <Preview img={img} />
+                    </button>
+                    <div className="space-y-1 border-t border-border p-2">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="flex min-w-0 flex-wrap gap-1">
+                          <StatusBadge status={img.quality_status} />
+                          {img.is_primary && <StatusBadge tone="info" label="Main" />}
+                          {img.duplicate_of_id && <StatusBadge label="Duplicate" />}
+                          {img.processing_status !== "done" && <StatusBadge tone="neutral" label={humanize(img.processing_status)} />}
+                        </span>
+                        {productId && canManage && (
+                          <span className="flex shrink-0">
+                            <IconButton size="icon-xs" variant="ghost" label="Move earlier" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
+                              <ArrowUp className="size-3" />
+                            </IconButton>
+                            <IconButton size="icon-xs" variant="ghost" label="Move later" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
+                              <ArrowDown className="size-3" />
+                            </IconButton>
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-ink-muted">
+                        {img.original_width ? `${img.original_width} × ${img.original_height}` : "Size unknown"}
+                        {img.original_format && ` · ${img.original_format.toUpperCase()}`}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {!productId && (
+          <ServerFooter
+            unit="images"
+            total={data?.total}
+            limit={filters.limit}
+            offset={filters.offset}
+            onOffset={(offset) => url.set({ offset }, { resetOffset: false })}
+            onLimit={(limit) => url.set({ limit })}
+          />
+        )}
       </div>
-      {!productId && <Pager total={data?.total} limit={LIMIT} offset={filters.offset} onOffset={(offset) => url.set({ offset }, { resetOffset: false })} />}
       {open && <ImageSheet img={open} onClose={() => setOpen(null)} />}
     </div>
   );
