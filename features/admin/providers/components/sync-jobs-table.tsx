@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
@@ -24,6 +24,10 @@ export function SyncJobsTable({
   onLimit,
   onOpen,
   providers,
+  toolbar,
+  filterValues,
+  onApplyFilters,
+  activeFilterCount,
 }: {
   providerId?: string;
   status?: string;
@@ -33,6 +37,11 @@ export function SyncJobsTable({
   onLimit?: (limit: number) => void;
   onOpen: (jobId: string) => void;
   providers?: Provider[];
+  /** Page-level filters (Filters sheet). Omit for a plain embedded table. */
+  toolbar?: (api: DataTableFilterApi) => React.ReactNode;
+  filterValues?: Record<string, string | undefined>;
+  onApplyFilters?: (values: Record<string, string | undefined>) => void;
+  activeFilterCount?: number;
 }) {
   const filters = { provider_id: providerId, status, limit, offset };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
@@ -62,6 +71,11 @@ export function SyncJobsTable({
       emptyMessage="No sync jobs yet."
       isLoading={isLoading}
       isFetching={isFetching}
+      onRefetch={() => refetch()}
+      toolbar={toolbar}
+      filterValues={filterValues}
+      onApplyFilters={onApplyFilters}
+      activeFilterCount={activeFilterCount}
       pagination={{ total: data?.total, limit, offset, onOffset, onLimit }}
     />
   );
