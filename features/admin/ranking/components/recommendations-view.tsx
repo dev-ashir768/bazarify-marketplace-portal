@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 
 import { OutlinedInput } from "@/components/shared/outlined-field";
+import { Thumb } from "@/components/shared/thumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
 import { DataTable } from "@/components/data-table";
@@ -17,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { useCan } from "@/features/auth/hooks/use-session";
 import { toApiError } from "@/lib/api-error";
-import { formatNumber, formatPercent, humanize, timeAgo } from "@/lib/format";
+import { formatNumber, formatPercent, formatPrice, humanize, timeAgo } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { getRecAnalytics } from "@/services/analytics.service";
 import {
@@ -30,6 +31,18 @@ import {
 } from "@/services/ranking.service";
 
 const CARD = "rounded-2xl border-0 shadow-sm ring-1 ring-border/60";
+
+/** What each recommendation kind means, in shop terms (the API sends the key). */
+const KIND_LABELS: Record<string, string> = {
+  personalized: "For You (based on their browsing)",
+  cold_start: "For You (new visitor: trending + popular)",
+  related: "Customers also viewed",
+  similar: "Similar products",
+  trending: "Trending",
+  popular: "Popular",
+  disabled: "For You is turned off",
+};
+const kindLabel = (kind: string) => KIND_LABELS[kind] ?? humanize(kind);
 
 function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
   const qc = useQueryClient();
@@ -61,7 +74,8 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
       <CardHeader>
         <CardTitle className="text-base">For You</CardTitle>
         <CardDescription>
-          Home “Recommended for You” shelf. Off returns an empty list so the website hides the row.
+          The home page “Recommended for You” shelf. New visitors see what is trending until they have
+          browsed a little. Out-of-stock products are never suggested.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
@@ -69,11 +83,11 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
           <Switch id="for-you-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={!canManage} className="mt-0.5" />
           <span className="grid gap-0.5">
             <span className="text-sm font-medium">Enabled</span>
-            <span className="text-xs text-ink-muted">When off, public API returns kind “disabled”.</span>
+            <span className="text-xs text-ink-muted">When off, the website hides the shelf.</span>
           </span>
         </label>
         <OutlinedInput
-          label="Default preview limit"
+          label="Products on the shelf"
           name="for-you-limit"
           type="number"
           min={1}
@@ -83,6 +97,7 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
           onChange={(e) => setLimit(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
           className="max-w-48"
         />
+        <p className="-mt-3 text-xs text-ink-muted">5 fill one row on desktop; 10 makes two full rows.</p>
         {canManage && (
           <div className="flex justify-end">
             <Button onClick={() => save.mutate()} disabled={save.isPending || !dirty}>
@@ -98,9 +113,10 @@ function ForYouCard({ forYou }: { forYou: ForYouSettings }) {
 function signalChips(signals: ForYouPreview["signals"][string] | undefined) {
   if (!signals) return null;
   const chips: string[] = [];
-  if (signals.fallback) chips.push(`fallback: ${signals.fallback}`);
-  if (signals.related_to?.length) chips.push(`related to ${signals.related_to.length}`);
-  if (signals.category_affinity) chips.push(`category ${signals.category_affinity.slice(0, 8)}…`);
+  if (signals.fallback) chips.push(signals.fallback === "trending" ? "trending now" : "popular overall");
+  if (signals.related_to?.length)
+    chips.push(`viewed together with ${signals.related_to.length} of their product${signals.related_to.length > 1 ? "s" : ""}`);
+  if (signals.category_affinity) chips.push(`they browse ${signals.category_name ?? "this category"}`);
   if (signals.rank_score != null) chips.push(`rank ${signals.rank_score.toFixed(2)}`);
   if (!chips.length) return null;
   return (
@@ -116,9 +132,15 @@ function signalChips(signals: ForYouPreview["signals"][string] | undefined) {
 
 function ForYouPreviewPanel() {
   const canRead = useCan("catalog:read");
-  const [owner, setOwner] = useState("");
+  const [who, setWho] = useState("");
   const preview = useMutation({
-    mutationFn: () => previewForYou({ owner: owner.trim() || null, limit: 8 }),
+    mutationFn: () => {
+      const v = who.trim();
+      if (!v) return previewForYou({}); // nobody: what a brand-new visitor sees
+      if (v.includes("@")) return previewForYou({ email: v });
+      // A browser's session id (X-Session-Id); tracking stores it as "s:<id>".
+      return previewForYou({ owner: /^[su]:/.test(v) ? v : `s:${v}` });
+    },
     onError: (e) => toast.add({ title: "Preview failed", description: toApiError(e).display, type: "error" }),
   });
   if (!canRead) return null;
@@ -127,16 +149,19 @@ function ForYouPreviewPanel() {
     <Card className={CARD}>
       <CardHeader>
         <CardTitle className="text-base">Preview For You</CardTitle>
-        <CardDescription>Run the shelf for a session owner (anonymous X-Session-Id style key) and see why each pick was chosen.</CardDescription>
+        <CardDescription>
+          See the shelf exactly as a customer sees it, and why each product was picked. Leave empty for a new visitor.
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <OutlinedInput
-            label="Session owner"
+            label="Customer email or session id"
             name="for-you-owner"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            placeholder="leave empty for cold start"
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && preview.mutate()}
+            placeholder="customer@example.com"
             autoComplete="off"
             className="min-w-[16rem] flex-1"
           />
@@ -147,21 +172,28 @@ function ForYouPreviewPanel() {
         {data && (
           <div className="grid gap-3">
             <div className="flex items-center gap-2 text-sm font-sans">
-              <span className="text-ink-muted">Kind</span>
               <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-inset ring-border">
-                {humanize(data.kind)}
+                {kindLabel(data.kind)}
               </span>
-              <span className="text-ink-muted">{formatNumber(data.items.length)} items</span>
+              <span className="text-ink-muted">{formatNumber(data.items.length)} products</span>
+              {data.customer && (
+                <span className="truncate text-ink-muted">· {data.customer.name ?? data.customer.email}</span>
+              )}
             </div>
             {data.items.length === 0 ? (
               <p className="text-sm text-ink-muted">No products returned.</p>
             ) : (
               <ul className="divide-y divide-border/60 rounded-xl ring-1 ring-border/50">
                 {data.items.map((item) => (
-                  <li key={item.id} className="px-3 py-2">
-                    <div className="text-sm font-medium">{item.title}</div>
-                    <div className="text-xs text-ink-muted">{item.id}</div>
-                    {signalChips(data.signals[item.id])}
+                  <li key={item.id} className="flex items-start gap-3 px-3 py-2">
+                    <Thumb src={item.image_url} />
+                    <div className="min-w-0">
+                      <div className="line-clamp-1 text-sm font-medium">{item.title}</div>
+                      <div className="text-xs text-ink-muted">
+                        {formatPrice(item.min_price)} · {item.category?.name ?? "Uncategorized"}
+                      </div>
+                      {signalChips(data.signals[item.id])}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -234,7 +266,7 @@ export function RecommendationsView() {
             persistKey="recommendations"
             compact
             columns={[
-              { key: "kind", header: "Type", cell: (r) => humanize(r.kind) },
+              { key: "kind", header: "Shelf", cell: (r) => kindLabel(r.kind) },
               { key: "clicks", header: "Clicks", align: "right", cell: (r) => formatNumber(r.clicks) },
               { key: "carts", header: "Added to cart after", align: "right", cell: (r) => formatNumber(r.carts_after_click) },
               { key: "rate", header: "Cart rate", align: "right", cell: (r) => formatPercent(r.clicks ? r.carts_after_click / r.clicks : null, 1) },

@@ -57,12 +57,15 @@ export type MLStatus = {
 export type ForYouSettings = { enabled: boolean; default_limit: number };
 export type ForYouPreview = {
   kind: string;
+  /** Set when the preview was run for a customer by email. */
+  customer?: { id: string; email: string; name: string | null } | null;
   items: Schema<"ProductListItem">[];
   signals: Record<
     string,
     {
       related_to?: string[];
       category_affinity?: string;
+      category_name?: string | null;
       rank_score?: number;
       fallback?: string;
     }
@@ -109,6 +112,11 @@ export async function recomputeRecommendations() {
 export async function updateForYouSettings(body: Partial<ForYouSettings>) {
   return (await apiClient.put<ForYouSettings>("/admin/recommendations/for-you", body)).data;
 }
-export async function previewForYou(body: { user_id?: string | null; owner?: string | null; limit?: number }) {
+export async function previewForYou(body: {
+  user_id?: string | null;
+  email?: string | null;
+  owner?: string | null;
+  limit?: number;
+}) {
   return (await apiClient.post<ForYouPreview>("/admin/recommendations/for-you/preview", body)).data;
 }
