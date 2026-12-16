@@ -1,10 +1,10 @@
 "use client";
 
+import { PeriodPicker } from "@/components/shared/date-range-picker";
 import { useQuery } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { Segmented } from "@/components/shared/segmented";
 import { DataTable, type Column } from "@/components/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { portalHref } from "@/config/routes";
@@ -17,11 +17,6 @@ import { listProviders, type Provider } from "@/services/providers.service";
 
 type Row = Provider & { perf?: VendorPerformance };
 
-const DAYS = [
-  { value: 7, label: "7 days" },
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
-];
 
 export function ProvidersList() {
   const url = useUrlState();
@@ -76,7 +71,7 @@ export function ProvidersList() {
       <PageHeader
         title="Vendors"
         description="Every vendor (provider) we sync products from and send orders to."
-        actions={canOrders && <Segmented label="Period" value={days} options={DAYS} onChange={(d) => url.set({ days: d })} />}
+        actions={canOrders && <PeriodPicker days={days} onChange={(d) => url.set({ days: d })} />}
       />
       {providers.error ? (
         <QueryError error={providers.error} onRetry={() => providers.refetch()} />

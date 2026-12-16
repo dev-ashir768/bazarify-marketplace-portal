@@ -1,5 +1,6 @@
 "use client";
 
+import { PeriodPicker } from "@/components/shared/date-range-picker";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
@@ -31,11 +32,6 @@ const TABS = [
   { value: "products", label: "Products" },
   { value: "search", label: "Search" },
   { value: "catalog", label: "Catalog health" },
-];
-const DAYS = [
-  { value: 7, label: "7 days" },
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
 ];
 const card = "rounded-2xl border-0 shadow-sm ring-1 ring-border/60";
 
@@ -314,7 +310,7 @@ export function AnalyticsView() {
         className="mb-2"
         title="Analytics"
         description="How shoppers use the marketplace, and the health of the catalog."
-        actions={<Segmented label="Period" value={days} options={DAYS} onChange={(d) => url.set({ days: d })} />}
+        actions={<PeriodPicker days={days} onChange={(d) => url.set({ days: d })} />}
       />
       <Segmented label="Section" value={tab} options={TABS} onChange={(t) => url.set({ tab: t })} />
       {tab === "traffic" && <Traffic days={days} />}

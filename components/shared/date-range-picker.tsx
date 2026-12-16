@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   addDays,
   format,
@@ -220,4 +220,19 @@ export function DateRangePicker({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Same picker as the dashboard for views whose API takes "the last N days".
+ * Value in and out is `days` (so it fits URL state); the picked range's length is what counts.
+ */
+export function PeriodPicker({ days, onChange, maxDays = 90 }: { days: number; onChange: (days: number) => void; maxDays?: number }) {
+  // "Today" differs between server and browser, so the range only exists once mounted.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const range = useMemo(() => (mounted ? rangeFromDays(days, new Date()) : undefined), [mounted, days]);
+  return <DateRangePicker value={range} onChange={(r) => onChange(daysFromRange(r, maxDays))} maxDays={maxDays} />;
 }

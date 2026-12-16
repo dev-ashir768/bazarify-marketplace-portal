@@ -1,5 +1,6 @@
 "use client";
 
+import { PeriodPicker } from "@/components/shared/date-range-picker";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -7,7 +8,6 @@ import { RefreshCw } from "lucide-react";
 import { OutlinedInput } from "@/components/shared/outlined-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { Segmented } from "@/components/shared/segmented";
 import { DataTable } from "@/components/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -224,7 +224,7 @@ export function RecommendationsView() {
         <div>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold">Do recommendations get clicked?</h2>
-            <Segmented label="Period" value={days} onChange={setDays} options={[{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }]} />
+            <PeriodPicker days={days} onChange={setDays} />
           </div>
           {perf.error && <QueryError error={perf.error} onRetry={() => perf.refetch()} />}
           <DataTable
