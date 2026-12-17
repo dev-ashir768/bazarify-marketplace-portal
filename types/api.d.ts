@@ -3460,6 +3460,11 @@ export interface components {
              * @default false
              */
             all_matching: boolean;
+            /**
+             * Broken
+             * @default false
+             */
+            broken: boolean;
             /** Image Ids */
             image_ids?: string[] | null;
             /**
@@ -7374,6 +7379,7 @@ export interface operations {
                 quality_status?: components["schemas"]["QualityStatus"] | null;
                 processing_status?: components["schemas"]["ProcessingStatus"] | null;
                 include_inactive?: boolean;
+                broken?: boolean;
                 limit?: number;
                 offset?: number;
             };

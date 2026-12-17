@@ -91,6 +91,8 @@ export async function listImages(params: {
   quality_status?: string;
   processing_status?: string;
   include_inactive?: boolean;
+  /** Invalid, inaccessible or failed: what the dashboard counts as broken. */
+  broken?: boolean;
   limit: number;
   offset: number;
 }) {

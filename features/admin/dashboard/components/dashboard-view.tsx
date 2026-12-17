@@ -106,10 +106,10 @@ function Attention() {
     ? [
         { label: "Orders needing action", n: data.orders_needing_action, href: `${portalHref("/orders")}?status=action_required` },
         { label: "Failed syncs (24 h)", n: data.failed_syncs_24h, href: `${portalHref("/providers/sync-jobs")}?status=failed` },
-        { label: "Matches to review", n: data.pending_matches, href: portalHref("/catalog/matches") },
-        { label: "Reviews to moderate", n: data.pending_reviews, href: portalHref("/reviews") },
-        { label: "Reported reviews", n: data.open_reports, href: portalHref("/reviews") },
-        { label: "Broken images", n: data.broken_images, href: portalHref("/catalog/images") },
+        { label: "Matches to review", n: data.pending_matches, href: `${portalHref("/catalog/matches")}?status=pending` },
+        { label: "Reviews to moderate", n: data.pending_reviews, href: `${portalHref("/reviews")}?status=pending` },
+        { label: "Reported reviews", n: data.open_reports, href: `${portalHref("/reviews")}?tab=reports` },
+        { label: "Broken images", n: data.broken_images, href: `${portalHref("/catalog/images")}?quality=broken` },
       ]
     : [];
   return (

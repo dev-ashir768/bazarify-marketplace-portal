@@ -132,7 +132,15 @@ type FilterDraft = Partial<Record<FilterKey, string>>;
 /** Selected cards, or "every image matching the filters" (can be more than one page). */
 type Selection = { ids: Set<string>; all: boolean };
 type ReprocessBody = Parameters<typeof reprocessImages>[0];
-type ListFilters = { product_id?: string; quality_status?: string; include_inactive: boolean; processing_status?: string };
+type ListFilters = {
+  product_id?: string;
+  quality_status?: string;
+  include_inactive: boolean;
+  processing_status?: string;
+  broken?: boolean;
+};
+/** Pseudo quality value: every image that needs fixing (same set as the dashboard count). */
+const BROKEN = "broken";
 
 /** Same pattern as the table toolbar: a Filters button (with a count) opening a sheet with Apply / Reset. */
 function FiltersButton({ values, onApply }: { values: FilterDraft; onApply: (v: FilterDraft) => void }) {
@@ -175,7 +183,10 @@ function FiltersButton({ values, onApply }: { values: FilterDraft; onApply: (v: 
               allLabel="Any quality"
               value={draft.quality}
               onChange={set("quality")}
-              options={QUALITY.map((q) => ({ value: q, label: humanize(q) }))}
+              options={[
+                { value: BROKEN, label: "Broken (needs fixing)" },
+                ...QUALITY.map((q) => ({ value: q, label: humanize(q) })),
+              ]}
             />
             <SelectFilter
               label="Processing"
@@ -239,9 +250,10 @@ function BulkBar({
               include_inactive: filters.include_inactive,
               product_id: filters.product_id || null,
               quality_status: (filters.quality_status || null) as ReprocessBody["quality_status"],
+              broken: !!filters.broken,
               processing_status: (filters.processing_status || null) as ReprocessBody["processing_status"],
             }
-          : { all_matching: false, include_inactive: false, image_ids: [...sel.ids] },
+          : { all_matching: false, include_inactive: false, broken: false, image_ids: [...sel.ids] },
       ),
     onSuccess: ({ queued }) => {
       setConfirming(false);
@@ -320,13 +332,20 @@ export function ImagesView() {
   const productId = url.get("product");
   const filters = {
     product_id: productId,
-    quality_status: url.get("quality"),
+    quality_status: url.get("quality") === BROKEN ? undefined : url.get("quality"),
+    broken: url.get("quality") === BROKEN || undefined,
     processing_status: url.get("processing"),
     include_inactive: url.get("inactive") === "1",
     limit: productId ? 100 : url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
-  const filterKey = JSON.stringify([filters.product_id, filters.quality_status, filters.processing_status, filters.include_inactive]);
+  const filterKey = JSON.stringify([
+    filters.product_id,
+    filters.quality_status,
+    filters.broken,
+    filters.processing_status,
+    filters.include_inactive,
+  ]);
   const [sel, setSel] = useState<Selection & { key: string }>({ ids: new Set(), all: false, key: filterKey });
   // New filters = a different set of images: drop the old selection (derived during render).
   const selection: Selection = sel.key === filterKey ? sel : { ids: new Set(), all: false };
@@ -362,7 +381,7 @@ export function ImagesView() {
   const selecting = selection.all || selection.ids.size > 0;
   const pageAll = pageIds.length > 0 && pageIds.every((id) => isSelected(id));
   const pageSome = !pageAll && pageIds.some((id) => isSelected(id));
-  const filterValues: FilterDraft = { quality: filters.quality_status, processing: filters.processing_status, inactive: url.get("inactive") };
+  const filterValues: FilterDraft = { quality: url.get("quality"), processing: filters.processing_status, inactive: url.get("inactive") };
 
   return (
     <div>
