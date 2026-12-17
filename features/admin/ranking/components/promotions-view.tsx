@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
@@ -68,13 +69,21 @@ export function PromotionsView() {
   const canManage = useCan("catalog:manage");
   const [editing, setEditing] = useState<Promotion | "new" | null>(null);
   const [removing, setRemoving] = useState<Promotion | null>(null);
-  const list = useQuery({ queryKey: queryKeys.ranking.promotions(), queryFn: listPromotions });
+  const list = useQuery({
+    queryKey: queryKeys.ranking.promotions(),
+    queryFn: listPromotions,
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.ranking.promotions() });
 
   const toggle = useMutation({
     mutationFn: (p: Promotion) => updatePromotion(p.id, { is_active: !p.is_active }),
     onSuccess: refresh,
-    onError: (e) => toast.add({ title: "Couldn't update", description: errorText(e), type: "error" }),
+    onError: (e) =>
+      toast.add({
+        title: "Couldn't update",
+        description: errorText(e),
+        type: "error",
+      }),
   });
   const remove = useMutation({
     mutationFn: (p: Promotion) => deletePromotion(p.id),
@@ -83,14 +92,19 @@ export function PromotionsView() {
       setRemoving(null);
       toast.add({ title: "Promotion deleted", type: "success" });
     },
-    onError: (e) => toast.add({ title: "Couldn't delete", description: errorText(e), type: "error" }),
+    onError: (e) =>
+      toast.add({
+        title: "Couldn't delete",
+        description: errorText(e),
+        type: "error",
+      }),
   });
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title="Promotions"
-        description="Lift a store, category or keyword up the rankings for a season, e.g. Ramadan. Only products that match what the customer searched move up."
+        description="Lift a store, category, keyword or product up the rankings for a season, e.g. Ramadan. Only products that match what the customer searched move up."
         actions={
           canManage && (
             <Button onClick={() => setEditing("new")}>
@@ -99,54 +113,66 @@ export function PromotionsView() {
           )
         }
       />
-      {list.error && <QueryError error={list.error} />}
-      {list.isLoading && <Skeleton className="h-40 w-full" />}
+      {list.error && <QueryError error={list.error} onRetry={() => list.refetch()} />}
+      {list.isLoading && <Skeleton className="h-48 w-full" />}
       {list.data?.length === 0 && (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No promotions yet</EmptyTitle>
-            <EmptyDescription>Create one to put a store&apos;s products first, for example Islamic caps and prayer mats in Ramadan.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
-      <div className="grid gap-3">
-        {list.data?.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-medium text-ink">{p.name}</h2>
-                <StatusBadge tone={STATE[p.state].tone} label={STATE[p.state].label} />
-                <StatusBadge tone="info" label={`${STRENGTHS.find((s) => s.value === p.strength)?.label} boost`} />
-                {p.show_on_home && <StatusBadge tone="neutral" label="Home shelf" />}
-              </div>
-              <p className="text-sm text-ink-muted">
-                {[
-                  p.stores.length && `Stores: ${p.stores.join(", ")}`,
-                  p.categories.length && `Categories: ${p.categories.join(", ")}`,
-                  p.keywords.length && `Keywords: ${p.keywords.join(", ")}`,
-                  p.products.length && `${p.products.length} hand-picked product${p.products.length > 1 ? "s" : ""}`,
-                ]
-                  .filter(Boolean)
-                  .join("  ·  ")}
-              </p>
-              {(p.starts_at || p.ends_at) && (
-                <p className="text-xs text-ink-muted">
-                  {p.starts_at ? `From ${formatDateTime(p.starts_at)}` : "Now"} → {p.ends_at ? formatDateTime(p.ends_at) : "no end date"}
-                </p>
+        <Card className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
+          <CardContent className="py-12">
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No promotions yet</EmptyTitle>
+                <EmptyDescription>
+                  Create one to put a store&apos;s products first, for example Islamic caps and prayer mats in Ramadan.
+                </EmptyDescription>
+              </EmptyHeader>
+              {canManage && (
+                <Button onClick={() => setEditing("new")}>
+                  <Plus className="size-4" /> New promotion
+                </Button>
               )}
-            </div>
-            {canManage && (
-              <div className="flex items-center gap-2">
-                <Switch checked={p.is_active} onCheckedChange={() => toggle.mutate(p)} aria-label={`${p.name} active`} />
-                <IconButton label="Edit" onClick={() => setEditing(p)}>
-                  <Pencil className="size-4" />
-                </IconButton>
-                <IconButton label="Delete" onClick={() => setRemoving(p)}>
-                  <Trash2 className="size-4" />
-                </IconButton>
+            </Empty>
+          </CardContent>
+        </Card>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {list.data?.map((p) => (
+          <Card key={p.id} className="rounded-2xl border-0 shadow-sm ring-1 ring-border/60">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div className="min-w-0">
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                  {p.name}
+                  <StatusBadge tone={STATE[p.state].tone} label={STATE[p.state].label} />
+                </CardTitle>
+                <CardDescription>
+                  {STRENGTHS.find((s) => s.value === p.strength)?.label} boost
+                  {p.show_on_home && " · Home page shelf"}
+                  {(p.starts_at || p.ends_at) &&
+                    ` · ${p.starts_at ? formatDateTime(p.starts_at) : "Now"} → ${p.ends_at ? formatDateTime(p.ends_at) : "no end date"}`}
+                </CardDescription>
               </div>
-            )}
-          </div>
+              {canManage && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <Switch checked={p.is_active} onCheckedChange={() => toggle.mutate(p)} aria-label={`${p.name} active`} />
+                  <IconButton size="icon-sm" variant="ghost" label={`Edit ${p.name}`} onClick={() => setEditing(p)}>
+                    <Pencil className="size-4" />
+                  </IconButton>
+                  <IconButton size="icon-sm" variant="ghost" label={`Delete ${p.name}`} onClick={() => setRemoving(p)}>
+                    <Trash2 className="size-4" />
+                  </IconButton>
+                </div>
+              )}
+            </CardHeader>
+            <CardContent className="grid gap-2 text-sm">
+              {p.stores.length > 0 && <Targets label="Stores" items={p.stores} />}
+              {p.categories.length > 0 && (
+                <Targets label="Categories" items={p.categories.map((c) => c.split("/").join(" › "))} />
+              )}
+              {p.keywords.length > 0 && <Targets label="Keywords" items={p.keywords} />}
+              {p.products.length > 0 && (
+                <Targets label="Products" items={p.products.map((id) => p.product_names?.[id] ?? "Product")} />
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
 
@@ -176,14 +202,36 @@ export function PromotionsView() {
   );
 }
 
+function Targets({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="w-20 shrink-0 text-xs text-ink-muted">{label}</span>
+      {items.slice(0, 6).map((v) => (
+        <span key={v} className="max-w-56 truncate rounded-full bg-surface px-2.5 py-0.5 text-xs text-ink ring-1 ring-border">
+          {v}
+        </span>
+      ))}
+      {items.length > 6 && <span className="text-xs text-ink-muted">+{items.length - 6} more</span>}
+    </div>
+  );
+}
+
 function Chips({ items, label, onRemove }: { items: string[]; label: (v: string) => string; onRemove: (v: string) => void }) {
   if (items.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((v) => (
-        <span key={v} className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs text-ink ring-1 ring-border">
+        <span
+          key={v}
+          className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs text-ink ring-1 ring-border"
+        >
           <span className="truncate">{label(v)}</span>
-          <button type="button" aria-label={`Remove ${label(v)}`} onClick={() => onRemove(v)} className="text-ink-muted hover:text-ink">
+          <button
+            type="button"
+            aria-label={`Remove ${label(v)}`}
+            onClick={() => onRemove(v)}
+            className="text-ink-muted hover:text-ink"
+          >
             <X className="size-3" />
           </button>
         </span>
@@ -203,7 +251,7 @@ function useDebounced<T>(value: T, ms: number) {
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-4">
+    <section className="grid gap-3 rounded-xl bg-surface/50 p-4 ring-1 ring-border/60">
       <div>
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         {hint && <p className="text-xs text-ink-muted">{hint}</p>}
@@ -217,7 +265,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function KeywordInput({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const [text, setText] = useState("");
   const add = () => {
-    const words = text.split(",").map((w) => w.trim()).filter(Boolean);
+    const words = text
+      .split(",")
+      .map((w) => w.trim())
+      .filter(Boolean);
     if (words.length) onChange([...new Set([...value, ...words])]);
     setText("");
   };
@@ -284,7 +335,15 @@ function ProductPicker({ onPick }: { onPick: (id: string, title: string) => void
   );
 }
 
-function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion | null; onClose: () => void; onSaved: () => void }) {
+function PromotionDialog({
+  promotion,
+  onClose,
+  onSaved,
+}: {
+  promotion: Promotion | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const [name, setName] = useState(promotion?.name ?? "");
   const [strength, setStrength] = useState<PromotionStrength>(promotion?.strength ?? "medium");
   const [stores, setStores] = useState<string[]>(promotion?.stores ?? []);
@@ -294,8 +353,14 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
   const [productNames, setProductNames] = useState<Record<string, string>>(promotion?.product_names ?? {});
   const [active, setActive] = useState(promotion?.is_active ?? true);
   const [home, setHome] = useState(promotion?.show_on_home ?? false);
-  const storeList = useQuery({ queryKey: ["promo", "stores"], queryFn: () => listStores({ limit: 200, offset: 0 }) });
-  const categoryList = useQuery({ queryKey: queryKeys.catalog.categories(), queryFn: listCategories });
+  const storeList = useQuery({
+    queryKey: ["promo", "stores"],
+    queryFn: () => listStores({ limit: 200, offset: 0 }),
+  });
+  const categoryList = useQuery({
+    queryKey: queryKeys.catalog.categories(),
+    queryFn: listCategories,
+  });
   const storeName = (slug: string) => storeList.data?.items.find((s) => s.slug === slug)?.name ?? slug;
   const hasTarget = stores.length + categories.length + keywords.length + products.length > 0;
 
@@ -303,7 +368,15 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
   const rule = useDebounced({ stores, categories, keywords, products }, 400);
   const preview = useQuery({
     queryKey: ["promo", "preview", rule],
-    queryFn: () => previewPromotion({ name: "preview", strength: "medium", is_active: true, show_on_home: false, home_limit: 10, ...rule }),
+    queryFn: () =>
+      previewPromotion({
+        name: "preview",
+        strength: "medium",
+        is_active: true,
+        show_on_home: false,
+        home_limit: 10,
+        ...rule,
+      }),
     enabled: hasTarget,
   });
 
@@ -326,10 +399,19 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
       return promotion ? updatePromotion(promotion.id, body) : createPromotion(body);
     },
     onSuccess: () => {
-      toast.add({ title: "Promotion saved", description: "Search order updates within a minute.", type: "success" });
+      toast.add({
+        title: "Promotion saved",
+        description: "Search order updates within a minute.",
+        type: "success",
+      });
       onSaved();
     },
-    onError: (e) => toast.add({ title: "Couldn't save", description: errorText(e), type: "error" }),
+    onError: (e) =>
+      toast.add({
+        title: "Couldn't save",
+        description: errorText(e),
+        type: "error",
+      }),
   });
 
   return (
@@ -338,8 +420,8 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
         <DialogHeader>
           <DialogTitle>{promotion ? `Edit “${promotion.name}”` : "New promotion"}</DialogTitle>
           <DialogDescription>
-            Choose what to lift. Everything you add counts: a store, a category, a keyword or a single product. Keywords narrow the
-            stores and categories (store + “cap” lifts only that store&apos;s caps).
+            Choose what to lift. Everything you add counts: a store, a category, a keyword or a single product. Keywords narrow
+            the stores and categories (store + “cap” lifts only that store&apos;s caps).
           </DialogDescription>
         </DialogHeader>
         <form
@@ -350,7 +432,16 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
             save.mutate(new FormData(e.currentTarget));
           }}
         >
-          <OutlinedInput label="Name" id="p-name" name="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Ramadan 2027" />
+          <OutlinedInput
+            label="Name"
+            id="p-name"
+            name="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={100}
+            placeholder="Ramadan 2027"
+          />
 
           <Section title="What to lift" hint="Add one or more. Leave the rest empty.">
             <div className="grid gap-2">
@@ -360,7 +451,10 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
                 value=""
                 isSearchable
                 onChange={(v) => v && setStores((s) => (s.includes(v) ? s : [...s, v]))}
-                options={(storeList.data?.items ?? []).map((s) => ({ value: s.slug, label: s.name }))}
+                options={(storeList.data?.items ?? []).map((s) => ({
+                  value: s.slug,
+                  label: s.name,
+                }))}
                 placeholder="Search stores…"
               />
               <Chips items={stores} label={storeName} onRemove={(v) => setStores((s) => s.filter((x) => x !== v))} />
@@ -372,10 +466,17 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
                 value=""
                 isSearchable
                 onChange={(v) => v && setCategories((c) => (c.includes(v) ? c : [...c, v]))}
-                options={(categoryList.data ?? []).map((c) => ({ value: c.path, label: c.path.split("/").join(" › ") }))}
+                options={(categoryList.data ?? []).map((c) => ({
+                  value: c.path,
+                  label: c.path.split("/").join(" › "),
+                }))}
                 placeholder="Search categories…"
               />
-              <Chips items={categories} label={(v) => v.split("/").join(" › ")} onRemove={(v) => setCategories((c) => c.filter((x) => x !== v))} />
+              <Chips
+                items={categories}
+                label={(v) => v.split("/").join(" › ")}
+                onRemove={(v) => setCategories((c) => c.filter((x) => x !== v))}
+              />
             </div>
             <KeywordInput value={keywords} onChange={setKeywords} />
             <div className="grid gap-2">
@@ -385,20 +486,29 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
                   setProductNames((n) => ({ ...n, [id]: title }));
                 }}
               />
-              <Chips items={products} label={(id) => productNames[id] ?? "Product"} onRemove={(v) => setProducts((p) => p.filter((x) => x !== v))} />
+              <Chips
+                items={products}
+                label={(id) => productNames[id] ?? "Product"}
+                onRemove={(v) => setProducts((p) => p.filter((x) => x !== v))}
+              />
             </div>
           </Section>
 
           <div className="rounded-xl bg-brand/5 p-4 ring-1 ring-brand/15">
-            {!hasTarget && <p className="text-sm text-ink-muted">Add a store, category, keyword or product to see what this lifts.</p>}
+            {!hasTarget && (
+              <p className="text-sm text-ink-muted">Add a store, category, keyword or product to see what this lifts.</p>
+            )}
             {hasTarget && preview.isLoading && <Skeleton className="h-12 w-full" />}
             {hasTarget && preview.data && (
               <div className="grid gap-1.5">
                 <p className="text-sm font-medium text-ink">
-                  Lifts {preview.data.count} in-stock product{preview.data.count === 1 ? "" : "s"} right now
+                  Lifts {preview.data.count} in-stock product
+                  {preview.data.count === 1 ? "" : "s"} right now
                 </p>
                 {preview.data.count === 0 ? (
-                  <p className="text-xs text-ink-muted">Nothing matches yet. Check the spelling of the keywords, or add a store or category.</p>
+                  <p className="text-xs text-ink-muted">
+                    Nothing matches yet. Check the spelling of the keywords, or add a store or category.
+                  </p>
                 ) : (
                   <p className="line-clamp-3 text-xs text-ink-muted">e.g. {preview.data.sample.join(" · ")}</p>
                 )}
@@ -407,7 +517,15 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
           </div>
 
           <Section title="How strongly" hint={STRENGTHS.find((s) => s.value === strength)?.hint}>
-            <Segmented label="Strength" value={strength} onChange={setStrength} options={STRENGTHS.map((s) => ({ value: s.value, label: s.label }))} />
+            <Segmented
+              label="Strength"
+              value={strength}
+              onChange={setStrength}
+              options={STRENGTHS.map((s) => ({
+                value: s.value,
+                label: s.label,
+              }))}
+            />
           </Section>
 
           <Section title="When" hint="Leave empty to run until you turn it off.">
@@ -424,8 +542,23 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: Promotion
             </div>
             {home && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <OutlinedInput label="Shelf title" id="p-title" name="home_title" defaultValue={promotion?.home_title ?? ""} maxLength={80} placeholder="Ramadan Special" />
-                <OutlinedInput label="Products on shelf" id="p-limit" name="home_limit" type="number" min={4} max={20} defaultValue={promotion?.home_limit ?? 10} />
+                <OutlinedInput
+                  label="Shelf title"
+                  id="p-title"
+                  name="home_title"
+                  defaultValue={promotion?.home_title ?? ""}
+                  maxLength={80}
+                  placeholder="Ramadan Special"
+                />
+                <OutlinedInput
+                  label="Products on shelf"
+                  id="p-limit"
+                  name="home_limit"
+                  type="number"
+                  min={4}
+                  max={20}
+                  defaultValue={promotion?.home_limit ?? 10}
+                />
               </div>
             )}
           </Section>
