@@ -34,6 +34,7 @@ export type StoreOrder = Schema<"StoreOrderOut">;
 export async function getStoreOrder() {
   return (await apiClient.get<StoreOrder>("/admin/store-order")).data;
 }
-export async function saveStoreOrder(slugs: string[]) {
-  return (await apiClient.put<StoreOrder>("/admin/store-order", { slugs })).data;
+export type StoreOrderEntry = { slug: string; products: string[] };
+export async function saveStoreOrder(stores: StoreOrderEntry[]) {
+  return (await apiClient.put<StoreOrder>("/admin/store-order", { stores })).data;
 }
