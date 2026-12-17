@@ -6,6 +6,7 @@ import { SelectFilter } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { useUrlState } from "@/hooks/use-url-state";
 import { queryKeys } from "@/lib/query-keys";
+import { liveOptions } from "@/lib/filter-options";
 import { listProviders } from "@/services/providers.service";
 
 import { SyncJobSheet } from "./sync-job-sheet";
@@ -40,7 +41,7 @@ export function SyncJobsPage() {
               allLabel="All vendors"
               value={f.values.vendor}
               onChange={(vendor) => f.set("vendor", vendor)}
-              options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+              options={liveOptions(providers.data, (p) => p.is_active, f.values.vendor)}
             />
             <SelectFilter
               label="Status"

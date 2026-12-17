@@ -18,6 +18,7 @@ import { toApiError } from "@/lib/api-error";
 import { useUrlState } from "@/hooks/use-url-state";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
+import { liveOptions } from "@/lib/filter-options";
 import { bulkSetCategory, listProducts, listStores, type AdminProduct } from "@/services/catalog.service";
 import { listProviders } from "@/services/providers.service";
 
@@ -164,14 +165,14 @@ export function ProductsList() {
         allLabel="All vendors"
         value={f.values.vendor}
         onChange={(vendor) => f.set("vendor", vendor)}
-        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        options={liveOptions(providers.data, (p) => p.is_active, f.values.vendor)}
       />
       <SelectFilter
         label="Store"
         allLabel="All stores"
         value={f.values.store}
         onChange={(store) => f.set("store", store)}
-        options={(stores.data?.items ?? []).map((s) => ({ value: s.id, label: s.name }))}
+        options={liveOptions(stores.data?.items, (s) => s.status === "active", f.values.store)}
       />
       <SelectFilter
         label="Category"

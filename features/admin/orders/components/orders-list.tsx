@@ -11,6 +11,7 @@ import { portalHref } from "@/config/routes";
 import { useUrlState } from "@/hooks/use-url-state";
 import { formatDateTime, formatPrice, humanize } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
+import { liveOptions } from "@/lib/filter-options";
 import { listOrders, type OrderListItem } from "@/services/orders.service";
 import { listProviders } from "@/services/providers.service";
 
@@ -44,23 +45,32 @@ const columns: Column<OrderListItem>[] = [
   { key: "created", header: "Placed", cell: (o) => <span className="text-ink-muted">{formatDateTime(o.created_at)}</span> },
 ];
 
+/** "Placed" filter: a rolling window, turned into a timestamp only when the request is made. */
+const PLACED: Record<string, number> = { "24h": 1, "7d": 7, "30d": 30 };
+const sinceOf = (placed?: string) =>
+  placed && PLACED[placed] ? new Date(Date.now() - PLACED[placed] * 86_400_000).toISOString() : undefined;
+
 export function OrdersList() {
   const url = useUrlState();
   const filters = {
     q: url.get("q"),
     status: url.get("status"),
     provider_id: url.get("vendor"),
+    placed: url.get("placed"),
     limit: url.getLimit(LIMIT),
     offset: url.getNumber("offset", 0),
   };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.orders.list(filters),
-    queryFn: () => listOrders(filters),
+    queryFn: () => {
+      const { placed, ...rest } = filters;
+      return listOrders({ ...rest, since: sinceOf(placed) });
+    },
     placeholderData: keepPreviousData,
   });
   const providers = useQuery({ queryKey: queryKeys.providers.list(), queryFn: listProviders, staleTime: 5 * 60_000 });
 
-  const filterValues = { q: filters.q, status: filters.status, vendor: filters.provider_id };
+  const filterValues = { q: filters.q, status: filters.status, vendor: filters.provider_id, placed: filters.placed };
   const renderFilters = (f: DataTableFilterApi) => (
     <>
       <SearchFilter value={f.values.q} onChange={(q) => f.set("q", q)} placeholder="Order number, phone or name" />
@@ -76,7 +86,18 @@ export function OrdersList() {
         allLabel="All vendors"
         value={f.values.vendor}
         onChange={(vendor) => f.set("vendor", vendor)}
-        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        options={liveOptions(providers.data, (p) => p.is_active, f.values.vendor)}
+      />
+      <SelectFilter
+        label="Placed"
+        allLabel="Any time"
+        value={f.values.placed}
+        onChange={(placed) => f.set("placed", placed)}
+        options={[
+          { value: "24h", label: "Last 24 hours" },
+          { value: "7d", label: "Last 7 days" },
+          { value: "30d", label: "Last 30 days" },
+        ]}
       />
     </>
   );
@@ -99,7 +120,7 @@ export function OrdersList() {
           persistKey="orders"
           toolbar={renderFilters}
           filterValues={filterValues}
-          onApplyFilters={(next) => url.set({ q: next.q, status: next.status, vendor: next.vendor })}
+          onApplyFilters={(next) => url.set({ q: next.q, status: next.status, vendor: next.vendor, placed: next.placed })}
           columns={columns}
           data={data?.items}
           getRowId={(o) => o.id}
@@ -108,7 +129,7 @@ export function OrdersList() {
           isLoading={isLoading}
           isFetching={isFetching}
           onRefetch={() => refetch()}
-          activeFilterCount={[filters.q, filters.status, filters.provider_id].filter(Boolean).length}
+          activeFilterCount={[filters.q, filters.status, filters.provider_id, filters.placed].filter(Boolean).length}
           pagination={{ total: data?.total, limit: filters.limit, offset: filters.offset, onOffset: (offset) => url.set({ offset }, { resetOffset: false }), onLimit: (limit) => url.set({ limit }) }}
         />
       )}

@@ -227,7 +227,7 @@ export function DashboardView() {
       />
       {overview.error && <QueryError error={overview.error} onRetry={() => overview.refetch()} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard loading={!o} label="Orders (24 h)" value={formatNumber(o?.orders_24h)} hint={`${formatPrice(o?.order_value_24h)} order value`} href={portalHref("/orders")} />
+        <StatCard loading={!o} label="Orders (24 h)" value={formatNumber(o?.orders_24h)} hint={`${formatPrice(o?.order_value_24h)} order value`} href={`${portalHref("/orders")}?placed=24h`} />
         <StatCard
           loading={!o}
           label="Orders needing action"
@@ -236,7 +236,7 @@ export function DashboardView() {
           hint="A vendor couldn't take the order"
           href={`${portalHref("/orders")}?status=action_required`}
         />
-        <StatCard loading={!o} label="Active vendors" value={formatNumber(o?.active_providers)} hint={`${formatNumber(o?.active_offers)} live offers`} href={portalHref("/providers")} />
+        <StatCard loading={!o} label="Active vendors" value={formatNumber(o?.active_providers)} hint={`${formatNumber(o?.active_offers)} live offers`} href={`${portalHref("/providers")}?status=active`} />
         <StatCard loading={!o} label="Visitors (24 h)" value={formatNumber(o?.visitors_24h)} hint={`${formatNumber(o?.searches_24h)} searches · ${formatNumber(o?.active_products)} products`} />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">

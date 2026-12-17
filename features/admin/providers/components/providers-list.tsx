@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { QueryError } from "@/components/shared/query-error";
-import { DataTable, type Column } from "@/components/data-table";
+import { DataTable, type Column, type DataTableFilterApi } from "@/components/data-table";
+import { SelectFilter } from "@/components/shared/filters";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { portalHref } from "@/config/routes";
 import { useCan } from "@/features/auth/hooks/use-session";
@@ -29,7 +30,22 @@ export function ProvidersList() {
     enabled: canOrders,
   });
   const byId = new Map((perf.data?.vendors ?? []).map((v) => [v.provider_id, v]));
-  const rows: Row[] | undefined = providers.data?.map((p) => ({ ...p, perf: byId.get(p.id) }));
+  const status = url.get("status"); // "active" | "inactive" | undefined
+  const rows: Row[] | undefined = providers.data
+    ?.filter((p) => !status || p.is_active === (status === "active"))
+    .map((p) => ({ ...p, perf: byId.get(p.id) }));
+  const toolbar = (f: DataTableFilterApi) => (
+    <SelectFilter
+      label="Status"
+      allLabel="All vendors"
+      value={f.values.status}
+      onChange={(v) => f.set("status", v)}
+      options={[
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+      ]}
+    />
+  );
 
   const columns: Column<Row>[] = [
     {
@@ -78,11 +94,15 @@ export function ProvidersList() {
       ) : (
         <DataTable
           persistKey="providers"
+          toolbar={toolbar}
+          filterValues={{ status }}
+          onApplyFilters={(next) => url.set({ status: next.status })}
+          activeFilterCount={status ? 1 : 0}
           columns={columns}
           data={rows}
           getRowId={(p) => p.id}
           rowHref={(p) => `${portalHref("/providers")}/${p.id}`}
-          emptyMessage="No vendors yet. Import one from the vendor directory."
+          emptyMessage={status ? `No ${status} vendors.` : "No vendors yet. Import one from the vendor directory."}
           isLoading={providers.isLoading}
         />
       )}

@@ -18,6 +18,7 @@ import { useCan } from "@/features/auth/hooks/use-session";
 import { useUrlState } from "@/hooks/use-url-state";
 import { toApiError } from "@/lib/api-error";
 import { queryKeys } from "@/lib/query-keys";
+import { liveOptions } from "@/lib/filter-options";
 import { listStores, updateStore, type AdminStore } from "@/services/catalog.service";
 import { listProviders } from "@/services/providers.service";
 
@@ -190,7 +191,7 @@ export function StoresView() {
         allLabel="All vendors"
         value={f.values.vendor}
         onChange={(vendor) => f.set("vendor", vendor)}
-        options={(providers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        options={liveOptions(providers.data, (p) => p.is_active, f.values.vendor)}
       />
     </>
   );
