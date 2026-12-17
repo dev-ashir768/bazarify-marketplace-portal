@@ -24,3 +24,16 @@ export async function updatePromotion(id: string, body: PromotionUpdate) {
 export async function deletePromotion(id: string) {
   await apiClient.delete(`/admin/promotions/${id}`);
 }
+
+export type PromotionPreview = Schema<"PromotionPreview">;
+export async function previewPromotion(body: PromotionFields) {
+  return (await apiClient.post<PromotionPreview>("/admin/promotions/preview", body)).data;
+}
+
+export type StoreOrder = Schema<"StoreOrderOut">;
+export async function getStoreOrder() {
+  return (await apiClient.get<StoreOrder>("/admin/store-order")).data;
+}
+export async function saveStoreOrder(slugs: string[]) {
+  return (await apiClient.put<StoreOrder>("/admin/store-order", { slugs })).data;
+}

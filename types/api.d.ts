@@ -982,6 +982,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/promotions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Promotion
+         * @description How many products (and which) this setup would lift, before saving it.
+         */
+        post: operations["preview_promotion_api_v1_admin_promotions_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/promotions/{promo_id}": {
         parameters: {
             query?: never;
@@ -1636,6 +1656,24 @@ export interface paths {
         put?: never;
         /** Sync Vendor */
         post: operations["sync_vendor_api_v1_admin_sources__source_id__vendors__vendor_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/store-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Store Order */
+        get: operations["get_store_order_api_v1_admin_store_order_get"];
+        /** Put Store Order */
+        put: operations["put_store_order_api_v1_admin_store_order_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4481,7 +4519,7 @@ export interface components {
             price_updated_at: string | null;
             provider: components["schemas"]["ProviderRef"];
             stock_status: components["schemas"]["StockStatus"];
-            store?: components["schemas"]["StoreRef"] | null;
+            store?: components["schemas"]["app__modules__catalog__schemas__StoreRef"] | null;
             /**
              * Variant Id
              * Format: uuid
@@ -4995,6 +5033,8 @@ export interface components {
             keywords?: string[];
             /** Name */
             name: string;
+            /** Products */
+            products?: string[];
             /**
              * Show On Home
              * @default false
@@ -5039,6 +5079,12 @@ export interface components {
             keywords: string[];
             /** Name */
             name: string;
+            /** Product Names */
+            product_names?: {
+                [key: string]: string;
+            };
+            /** Products */
+            products: string[];
             /**
              * Show On Home
              * @default false
@@ -5055,6 +5101,13 @@ export interface components {
             stores: string[];
             /** @default medium */
             strength: components["schemas"]["PromotionStrength"];
+        };
+        /** PromotionPreview */
+        PromotionPreview: {
+            /** Count */
+            count: number;
+            /** Sample */
+            sample: string[];
         };
         /** PromotionShelf */
         PromotionShelf: {
@@ -5086,6 +5139,8 @@ export interface components {
             keywords?: string[] | null;
             /** Name */
             name?: string | null;
+            /** Products */
+            products?: string[] | null;
             /** Show On Home */
             show_on_home?: boolean | null;
             /** Starts At */
@@ -5917,6 +5972,18 @@ export interface components {
          * @enum {string}
          */
         StockStatus: "in_stock" | "out_of_stock" | "unknown" | "discontinued";
+        /** StoreOrderIn */
+        StoreOrderIn: {
+            /** Slugs */
+            slugs: string[];
+        };
+        /** StoreOrderOut */
+        StoreOrderOut: {
+            /** Ordered */
+            ordered: components["schemas"]["app__api__v1__admin__store_order__StoreRef"][];
+            /** Others */
+            others: components["schemas"]["app__api__v1__admin__store_order__StoreRef"][];
+        };
         /** StorePage */
         StorePage: {
             /** Items */
@@ -5927,20 +5994,6 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
-        };
-        /** StoreRef */
-        StoreRef: {
-            /** City */
-            city: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
         };
         /**
          * StoreStatus
@@ -6308,6 +6361,13 @@ export interface components {
             /** Shipment Count */
             shipment_count: number;
         };
+        /** StoreRef */
+        app__api__v1__admin__store_order__StoreRef: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** StoreOut */
         app__api__v1__public__stores__StoreOut: {
             /** City */
@@ -6328,6 +6388,20 @@ export interface components {
              * @default 0
              */
             product_count: number;
+            /** Slug */
+            slug: string;
+        };
+        /** StoreRef */
+        app__modules__catalog__schemas__StoreRef: {
+            /** City */
+            city: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
             /** Slug */
             slug: string;
         };
@@ -8912,6 +8986,48 @@ export interface operations {
             };
         };
     };
+    preview_promotion_api_v1_admin_promotions_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionPreview"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     delete_promotion_api_v1_admin_promotions__promo_id__delete: {
         parameters: {
             query?: never;
@@ -10570,6 +10686,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_store_order_api_v1_admin_store_order_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderOut"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_store_order_api_v1_admin_store_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderOut"];
                 };
             };
             /** @description Validation error */

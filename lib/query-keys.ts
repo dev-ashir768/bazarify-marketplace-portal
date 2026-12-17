@@ -64,6 +64,7 @@ export const queryKeys = {
     all: ["ranking"] as const,
     rules: () => ["ranking", "rules"] as const,
     promotions: () => ["ranking", "promotions"] as const,
+    storeOrder: () => ["ranking", "store-order"] as const,
     explain: (productId: string) => ["ranking", "explain", productId] as const,
     list: (params: object) => ["ranking", "list", params] as const,
     ml: () => ["ranking", "ml"] as const,
