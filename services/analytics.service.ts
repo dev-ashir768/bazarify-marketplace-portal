@@ -99,3 +99,34 @@ export async function getImageAnalytics() {
 export async function getRecAnalytics(days: number) {
   return (await apiClient.get<RecAnalytics>("/admin/analytics/recommendations", { params: { days } })).data;
 }
+
+/** GET /admin/analytics/executive: the CEO dashboard in one call (money may arrive as decimal strings). */
+type Num = number | string;
+export type Kpi = { value: number; previous: number };
+export type Executive = {
+  days: number;
+  kpis: Record<"gmv" | "orders" | "aov" | "customers" | "visitors" | "conversion" | "cancel_rate" | "delivered" | "signups", Kpi>;
+  daily: { day: string; orders: number; gmv: Num; visitors: number; views: number; orders_prev: number; gmv_prev: Num; visitors_prev: number }[];
+  funnel: { key: string; label: string; value: number }[];
+  status_mix: { status: string; orders: number; value: Num }[];
+  categories: { category: string; revenue: Num; units: number; views: number }[];
+  top_products: { id: string; slug: string; title: string; image_url: string | null; revenue: Num; units: number; views: number; carts: number }[];
+  vendors: { provider_id: string; name: string; orders: number; revenue: Num; delivered: number; cancelled: number; live_offers: number }[];
+  cities: { city: string; orders: number; revenue: Num }[];
+  activity: { weekday: number; hour: number; events: number }[];
+  searches: { total: number; zero_results: number; top: { query: string; searches: number; no_results: boolean }[] };
+  catalog: {
+    live_products: number;
+    in_stock: number;
+    uncategorized: number;
+    live_stores: number;
+    live_vendors: number;
+    live_offers: number;
+    broken_images: number;
+    avg_rating: Num | null;
+    reviews: number;
+  };
+};
+export async function getExecutive(days: number) {
+  return (await apiClient.get<Executive>("/admin/analytics/executive", { params: { days } })).data;
+}

@@ -10,6 +10,7 @@ export const queryKeys = {
   analytics: {
     all: ["analytics"] as const,
     overview: () => ["analytics", "overview"] as const,
+    executive: (days: number) => ["analytics", "executive", days] as const,
     orders: (days: number) => ["analytics", "orders", days] as const,
     sync: (days: number) => ["analytics", "sync", days] as const,
     products: (days: number) => ["analytics", "products", days] as const,
