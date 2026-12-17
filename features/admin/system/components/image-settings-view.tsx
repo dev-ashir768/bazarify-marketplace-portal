@@ -110,7 +110,7 @@ export function ImageSettingsView() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
-                const body: Record<string, number | boolean> = { avif_enabled: f.get("avif_enabled") === "on" };
+                const body: Record<string, number | boolean> = { avif_enabled: f.get("avif_enabled") === "on", enhance_enabled: f.get("enhance_enabled") === "on" };
                 for (const fld of FIELDS) body[fld.key] = Number(f.get(fld.key));
                 save.mutate(body);
               }}
@@ -127,6 +127,10 @@ export function ImageSettingsView() {
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
                   <input type="checkbox" name="avif_enabled" defaultChecked={s.avif_enabled} className="size-4 accent-[var(--brand)]" />
                   Serve AVIF to browsers that support it (made on demand)
+                </label>
+                <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                  <input type="checkbox" name="enhance_enabled" defaultChecked={s.enhance_enabled} className="size-4 accent-[var(--brand)]" />
+                  AI-upscale photos below the minimum size (2x, only when the vendor has no bigger copy; takes ~10 s per photo)
                 </label>
                 {canManage && (
                   <div className="sm:col-span-2">

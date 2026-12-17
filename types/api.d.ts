@@ -4057,6 +4057,11 @@ export interface components {
             cache_ttl_days: number;
             /** Eager Variants */
             eager_variants?: string[];
+            /**
+             * Enhance Enabled
+             * @default true
+             */
+            enhance_enabled: boolean;
             /** Max Dimension Px */
             max_dimension_px: number;
             /** Max Input Mb */
@@ -4084,6 +4089,8 @@ export interface components {
             cache_ttl_days?: number | null;
             /** Eager Variants */
             eager_variants?: string[] | null;
+            /** Enhance Enabled */
+            enhance_enabled?: boolean | null;
             /** Max Dimension Px */
             max_dimension_px?: number | null;
             /** Max Input Mb */

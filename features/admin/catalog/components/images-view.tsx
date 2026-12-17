@@ -84,7 +84,11 @@ function ImageSheet({ img, onClose }: { img: AdminImage; onClose: () => void }) 
         <div className="space-y-4 px-4 pb-6">
           {/* eslint-disable-next-line @next/next/no-img-element -- served by the media endpoint */}
           <img src={media(img.id, "large")} alt={img.alt_text ?? ""} className="aspect-square w-full rounded-xl bg-surface object-contain ring-1 ring-border" />
-          {img.error_message && <p className="rounded-md bg-sale-soft p-2 text-xs text-sale">{img.error_message}</p>}
+          {img.error_message && (
+            <p className={cn("rounded-md p-2 text-xs", isEnhanced(img) ? "bg-surface text-ink-muted" : "bg-sale-soft text-sale")}>
+              {isEnhanced(img) ? `${img.error_message} (AI upscaled; the vendor's original was too small)` : img.error_message}
+            </p>
+          )}
           <div>
             {rows.map(([k, v]) => (
               <div key={k} className="flex justify-between border-b border-border py-1.5 text-sm">
@@ -307,6 +311,9 @@ function BulkBar({
   );
 }
 
+/** Made bigger by the AI upscaler (the vendor's photo was below the size floor). */
+const isEnhanced = (img: AdminImage) => !!img.error_message?.startsWith("enhanced 2x");
+
 /** Square preview; a broken or missing file shows an explicit "can't load" state instead of a blank box. */
 function Preview({ img }: { img: AdminImage }) {
   const [broken, setBroken] = useState(false);
@@ -465,7 +472,7 @@ export function ImagesView() {
                       <Preview img={img} />
                     </button>
                     <div className="space-y-1 border-t border-border p-2">
-                      {img.error_message && img.quality_status !== "approved" && (
+                      {img.error_message && !isEnhanced(img) && img.quality_status !== "approved" && (
                         <p className="line-clamp-2 text-[11px] leading-tight text-sale" title={img.error_message}>
                           {explainImageError(img.error_message).title}
                         </p>
@@ -474,6 +481,7 @@ export function ImagesView() {
                         <span className="flex min-w-0 flex-wrap gap-1">
                           <StatusBadge status={img.quality_status} />
                           {img.is_primary && <StatusBadge tone="info" label="Main" />}
+                          {isEnhanced(img) && <StatusBadge tone="info" label="Enhanced 2x" />}
                           {img.duplicate_of_id && <StatusBadge label="Duplicate" />}
                           {img.processing_status !== "done" && <StatusBadge tone="neutral" label={humanize(img.processing_status)} />}
                         </span>
