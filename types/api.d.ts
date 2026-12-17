@@ -964,6 +964,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Promotions */
+        get: operations["list_promotions_api_v1_admin_promotions_get"];
+        put?: never;
+        /** Create Promotion */
+        post: operations["create_promotion_api_v1_admin_promotions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promotions/{promo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Promotion */
+        delete: operations["delete_promotion_api_v1_admin_promotions__promo_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Promotion */
+        patch: operations["update_promotion_api_v1_admin_promotions__promo_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/providers": {
         parameters: {
             query?: never;
@@ -2399,6 +2435,23 @@ export interface paths {
          * @description The signed-in shopper's own review of this product (any status), or null.
          */
         get: operations["my_review_api_v1_products__product_id__reviews_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home Shelves */
+        get: operations["home_shelves_api_v1_promotions_home_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4920,6 +4973,127 @@ export interface components {
             /** Phone */
             phone?: string | null;
         };
+        /** PromotionFields */
+        PromotionFields: {
+            /** Categories */
+            categories?: string[];
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Home Limit
+             * @default 10
+             */
+            home_limit: number;
+            /** Home Title */
+            home_title?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Keywords */
+            keywords?: string[];
+            /** Name */
+            name: string;
+            /**
+             * Show On Home
+             * @default false
+             */
+            show_on_home: boolean;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Stores */
+            stores?: string[];
+            /** @default medium */
+            strength: components["schemas"]["PromotionStrength"];
+        };
+        /** PromotionOut */
+        PromotionOut: {
+            /** Categories */
+            categories: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Home Limit
+             * @default 10
+             */
+            home_limit: number;
+            /** Home Title */
+            home_title?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Keywords */
+            keywords: string[];
+            /** Name */
+            name: string;
+            /**
+             * Show On Home
+             * @default false
+             */
+            show_on_home: boolean;
+            /** Starts At */
+            starts_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "live" | "scheduled" | "ended" | "off";
+            /** Stores */
+            stores: string[];
+            /** @default medium */
+            strength: components["schemas"]["PromotionStrength"];
+        };
+        /** PromotionShelf */
+        PromotionShelf: {
+            /** Id */
+            id: string;
+            /** Items */
+            items: components["schemas"]["SearchItem"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * PromotionStrength
+         * @enum {string}
+         */
+        PromotionStrength: "light" | "medium" | "strong";
+        /** PromotionUpdate */
+        PromotionUpdate: {
+            /** Categories */
+            categories?: string[] | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Home Limit */
+            home_limit?: number | null;
+            /** Home Title */
+            home_title?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Name */
+            name?: string | null;
+            /** Show On Home */
+            show_on_home?: boolean | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Stores */
+            stores?: string[] | null;
+            strength?: components["schemas"]["PromotionStrength"] | null;
+        };
         /**
          * ProviderCreate
          * @description `code` is optional: omit it and the API allocates the next `BZ-V-0001` style id.
@@ -5820,6 +5994,8 @@ export interface components {
         SuggestResponse: {
             /** Categories */
             categories: string[];
+            /** Phrases */
+            phrases: string[];
             /** Products */
             products: components["schemas"]["SuggestProduct"][];
             /** Stores */
@@ -8643,6 +8819,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RankingExplanation"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_promotions_api_v1_admin_promotions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"][];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_promotion_api_v1_admin_promotions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_promotion_api_v1_admin_promotions__promo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_promotion_api_v1_admin_promotions__promo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
                 };
             };
             /** @description Validation error */
@@ -12099,6 +12428,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    home_shelves_api_v1_promotions_home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionShelf"][];
                 };
             };
             /** @description Error (any 4xx/5xx) */
