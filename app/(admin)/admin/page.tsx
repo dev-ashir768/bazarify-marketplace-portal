@@ -1,5 +1,11 @@
+import { Suspense } from "react";
+
 import { DashboardView } from "@/features/admin/dashboard/components/dashboard-view";
 
 export default function AdminHomePage() {
-  return <DashboardView />;
+  return (
+    <Suspense>
+      <DashboardView />
+    </Suspense>
+  );
 }
