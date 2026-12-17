@@ -1,5 +1,6 @@
 "use client";
 
+import { explainImageError, ImageProblems } from "./image-problems";
 import { useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -424,6 +425,7 @@ export function ImagesView() {
           </div>
         </div>
         <div className="p-4">
+          {(filters.broken || ["inaccessible", "invalid", "processing_failed"].includes(filters.quality_status ?? "")) && <ImageProblems />}
           {error ? (
             <QueryError error={error} onRetry={() => refetch()} />
           ) : isLoading ? (
@@ -463,6 +465,11 @@ export function ImagesView() {
                       <Preview img={img} />
                     </button>
                     <div className="space-y-1 border-t border-border p-2">
+                      {img.error_message && img.quality_status !== "approved" && (
+                        <p className="line-clamp-2 text-[11px] leading-tight text-sale" title={img.error_message}>
+                          {explainImageError(img.error_message).title}
+                        </p>
+                      )}
                       <div className="flex items-center justify-between gap-1">
                         <span className="flex min-w-0 flex-wrap gap-1">
                           <StatusBadge status={img.quality_status} />

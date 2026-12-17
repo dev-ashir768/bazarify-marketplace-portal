@@ -58,6 +58,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics/executive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Executive
+         * @description CEO dashboard in one call: KPIs vs the previous period, daily trend, funnel, categories,
+         *     top products, vendors, cities, shopper activity by hour, searches and catalog health.
+         */
+        get: operations["executive_api_v1_admin_analytics_executive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics/images": {
         parameters: {
             query?: never;
@@ -534,6 +555,26 @@ export interface paths {
         };
         /** Cache Stats */
         get: operations["cache_stats_api_v1_admin_images_cache_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/images/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image Problems
+         * @description Why images are broken, grouped (e.g. "HTTP 404" x 14), so the fix is clear before opening any.
+         */
+        get: operations["image_problems_api_v1_admin_images_problems_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4720,6 +4761,15 @@ export interface components {
             /** Min */
             min?: string | null;
         };
+        /** ProblemReason */
+        ProblemReason: {
+            /** Count */
+            count: number;
+            /** Hosts */
+            hosts: string[];
+            /** Reason */
+            reason: string;
+        };
         /**
          * ProcessingStatus
          * @enum {string}
@@ -6209,6 +6259,48 @@ export interface operations {
             };
         };
     };
+    executive_api_v1_admin_analytics_executive_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     images_api_v1_admin_analytics_images_get: {
         parameters: {
             query?: never;
@@ -7480,6 +7572,35 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Error (any 4xx/5xx) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    image_problems_api_v1_admin_images_problems_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemReason"][];
                 };
             };
             /** @description Error (any 4xx/5xx) */
