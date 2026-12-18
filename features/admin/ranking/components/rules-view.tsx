@@ -70,7 +70,9 @@ function ExplainPanel({ productId, onClose }: { productId: string; onClose: () =
   const ex = useQuery({ queryKey: queryKeys.ranking.explain(productId), queryFn: () => explainRanking(productId) });
   const e = ex.data;
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [productId]);
+  useEffect(() => {
+    box.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [productId]);
   return (
     <div ref={box} className="relative scroll-mt-24 rounded-xl bg-surface/60 p-4 ring-1 ring-border/60">
       <IconButton label="Close" onClick={onClose} className="absolute top-2 right-2">
